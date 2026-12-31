@@ -1,0 +1,103 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches:
+      - feat/apex-rocket-league-matches
+      - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number for the Windows build (e.g., 2.1.0-custom.1)'
+        required: false
+        default: '2.1.0-custom.1'
+        type: string
+
+jobs:
+  build_windows:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Determine Build Version
+        id: version
+        shell: pwsh
+        run: |
+          $ver = '${{ github.event.inputs.version }}'
+          if ([string]::IsNullOrWhiteSpace($ver)) {
+            $ver = "2.1.0-custom.$($env:GITHUB_RUN_NUMBER)"
+          }
+          Write-Host "Building version: $ver"
+          "build_version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Run Integration Unit Tests
+        shell: pwsh
+        run: dotnet test Tests/Segra.IntegrationTests/Segra.IntegrationTests.csproj -c Release --verbosity normal
+
+      - name: Build Frontend, Restore Backend, and Install vpk
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $vpkJob = Start-Job {
+            dotnet tool install -g vpk --version 1.2.161
+            if ($LASTEXITCODE -ne 0) { throw "vpk install exited $LASTEXITCODE" }
+          }
+          $restoreJob = Start-Job -ArgumentList $PWD.Path {
+            param($root)
+            Set-Location $root
+            dotnet restore Segra.csproj -r win-x64
+            if ($LASTEXITCODE -ne 0) { throw "dotnet restore Segra.csproj exited $LASTEXITCODE" }
+            dotnet restore HotkeyBroker/Segra.Hotkeys/Segra.Hotkeys.csproj -r win-x64
+            if ($LASTEXITCODE -ne 0) { throw "dotnet restore Segra.Hotkeys.csproj exited $LASTEXITCODE" }
+          }
+
+          Push-Location Frontend
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw "npm ci exited $LASTEXITCODE" }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw "npm run build exited $LASTEXITCODE" }
+          Pop-Location
+
+          $destination = "./Resources/wwwroot"
+          if (-Not (Test-Path -Path $destination)) { New-Item -ItemType Directory -Path $destination -Force | Out-Null }
+          Remove-Item -Path "$destination\*" -Recurse -Force -ErrorAction SilentlyContinue
+          Copy-Item -Path "./Frontend/dist/*" -Destination $destination -Recurse -Force
+
+          $ErrorActionPreference = 'Continue'
+          Write-Host "=== vpk tool install ==="
+          Receive-Job $vpkJob -Wait 2>&1 | ForEach-Object { Write-Host $_ }
+          Write-Host "=== dotnet restore ==="
+          Receive-Job $restoreJob -Wait 2>&1 | ForEach-Object { Write-Host $_ }
+          if ($vpkJob.State -ne 'Completed') { throw "vpk install job failed (state: $($vpkJob.State))" }
+          if ($restoreJob.State -ne 'Completed') { throw "dotnet restore job failed (state: $($restoreJob.State))" }
+
+      - name: Publish Segra (Windows x64)
+        shell: pwsh
+        run: dotnet publish Segra.csproj -c Release -f net10.0-windows10.0.19041.0 --self-contained -r win-x64 -o publish --no-restore -p:Version=${{ steps.version.outputs.build_version }}
+
+      - name: Publish Hotkey Broker
+        shell: pwsh
+        run: dotnet publish HotkeyBroker/Segra.Hotkeys/Segra.Hotkeys.csproj -c Release -f net10.0-windows10.0.19041.0 -r win-x64 -o publish --no-restore
+
+      - name: Package Windows Installer with Velopack
+        shell: pwsh
+        run: vpk pack -u Segra -v ${{ steps.version.outputs.build_version }} -p ./publish -e Segra.exe -o ./output --packTitle "Segra" --noPortable -i ./Resources/icon.ico -s ./Resources/splash.png --splashProgressColor "#fecb00" --framework webview2,vcredist143-x64
+
+      - name: Create Portable Zip
+        shell: pwsh
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./output/Segra-win-x64-portable.zip -Force
+
+      - name: Upload Windows Installer Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Segra-Windows-Installer-${{ steps.version.outputs.build_version }}
+          path: |
+            ./output/Segra-win-Setup.exe
+            ./output/Segra-win-x64-portable.zip
+          if-no-files-found: error
+          retention-days: 30
