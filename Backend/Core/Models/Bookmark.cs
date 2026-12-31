@@ -18,9 +18,11 @@ namespace Segra.Backend.Core.Models
     {
         Manual,
         [IncludeInHighlight] Kill,
+        [IncludeInHighlight] Knockdown,
         [IncludeInHighlight] Goal,
         Assist,
-        Death
+        Death,
+        [IncludeInHighlight] Victory
     }
 
     /// <summary>
@@ -42,6 +44,8 @@ namespace Segra.Backend.Core.Models
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum BookmarkSubtype
     {
-        Headshot
+        Headshot,
+        SquadWipe,
+        Champion
     }
 }

@@ -2005,9 +2005,11 @@ export default function VideoComponent({ video }: { video: Content }) {
   const availableBookmarkTypes = useMemo(() => {
     const order = [
       BookmarkType.Kill,
+      BookmarkType.Knockdown,
       BookmarkType.Goal,
       BookmarkType.Assist,
       BookmarkType.Death,
+      BookmarkType.Victory,
       BookmarkType.Manual,
     ];
     return order.filter((type) => video.bookmarks.some((b) => b.type === type));
@@ -2567,7 +2569,7 @@ export default function VideoComponent({ video }: { video: Content }) {
                         exit={{ opacity: 0, scale: 0.5 }}
                         transition={{ duration: 0.1 }}
                         className="tooltip absolute bottom-0 transform -translate-x-1/2 cursor-pointer z-10 flex flex-col items-center text-[#25272e]"
-                        data-tip={`${bookmark.subtype ? `${bookmark.type} (${bookmark.subtype})` : bookmark.type} at ${formatTime(timeInSeconds)}`}
+                        data-tip={`${bookmark.subtype ? `${bookmark.type} (${bookmark.subtype.replace(/([a-z])([A-Z])/g, '$1 $2')})` : bookmark.type} at ${formatTime(timeInSeconds)}`}
                         style={{ left: `${leftPos}px` }}
                         onClick={() => seekToBookmark(bookmark)}
                         onContextMenu={(e) => {

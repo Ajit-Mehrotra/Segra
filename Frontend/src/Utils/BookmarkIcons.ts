@@ -1,6 +1,6 @@
 import { createElement, forwardRef } from 'react';
 import type { LucideIcon, LucideIconNode, LucideProps } from 'lucide-react';
-import { Icon, Bookmark, HeartHandshake, Skull, Swords } from 'lucide-react';
+import { Icon, Bookmark, HeartHandshake, Skull, Swords, Target, Trophy } from 'lucide-react';
 import { crosshair2Dot } from '@lucide/lab';
 import { BookmarkType } from '../Models/types';
 
@@ -32,9 +32,11 @@ const SoccerBall = forwardRef<SVGSVGElement, LucideProps>((props, ref) =>
 const DEFAULT_ICON_MAPPING: Record<BookmarkType, LucideIcon> = {
   Manual: Bookmark,
   Kill: Crosshair2Dot,
+  Knockdown: Target,
   Goal: SoccerBall,
   Assist: HeartHandshake,
   Death: Skull,
+  Victory: Trophy,
 };
 
 const GAME_ICON_OVERRIDES: Record<number, Partial<Record<BookmarkType, LucideIcon>>> = {
