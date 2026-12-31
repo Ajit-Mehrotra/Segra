@@ -63,6 +63,7 @@ export interface KillDeathCount {
   kills: number;
   deaths: number;
   goals: number;
+  saves: number;
   // A highlight only holds kills, so a death count of 0 there means nothing
   showDeaths: boolean;
 }
@@ -76,15 +77,41 @@ export function getKillDeathCount(content: Content): KillDeathCount | null {
       kills: reported.reduce((sum, m) => sum + (m.kills ?? 0), 0),
       deaths: reported.reduce((sum, m) => sum + (m.deaths ?? 0), 0),
       goals: 0,
+      saves: 0,
       showDeaths: true,
     };
   }
   const bookmarks = content.bookmarks ?? [];
   const kills = bookmarks.filter((b) => b.type === BookmarkType.Kill).length;
   const deaths = bookmarks.filter((b) => b.type === BookmarkType.Death).length;
-  const goals = bookmarks.filter((b) => b.type === BookmarkType.Goal).length;
-  if (kills === 0 && deaths === 0 && goals === 0) return null;
-  return { kills, deaths, goals, showDeaths: content.type !== 'Highlight' && kills + deaths > 0 };
+  const saves = bookmarks.filter((b) => (b.type as string) === 'Save').length;
+  const goalBookmarks = bookmarks.filter((b) => b.type === BookmarkType.Goal);
+  // Ignore legacy duplicate HatTrick bookmarks logged at the exact same moment as the 3rd Goal
+  const goalTimes = goalBookmarks
+    .filter((b) => (b.subtype as string | undefined) !== 'HatTrick')
+    .map((b) => parseBookmarkSeconds(b.time));
+  const goals = goalBookmarks.filter((b) => {
+    if ((b.subtype as string | undefined) !== 'HatTrick') return true;
+    const t = parseBookmarkSeconds(b.time);
+    return !goalTimes.some((gt) => Math.abs(gt - t) < 2);
+  }).length;
+  const isRocketLeague = content.igdbId === 11198;
+  const showSaves = isRocketLeague && saves > 0;
+  if (kills === 0 && deaths === 0 && goals === 0 && !showSaves) return null;
+  return {
+    kills,
+    deaths,
+    goals,
+    saves: showSaves ? saves : 0,
+    // In Rocket League Kill = Demolition, so showing "0 deaths" alongside a demolition is noisy
+    showDeaths: content.type !== 'Highlight' && (deaths > 0 || (kills > 0 && !isRocketLeague)),
+  };
+}
+
+function parseBookmarkSeconds(time: string): number {
+  const parts = time.split(':').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return 0;
+  return parts[0] * 3600 + parts[1] * 60 + parts[2];
 }
 
 // "45 seconds", "2 minutes" or "1 minute 30 seconds"

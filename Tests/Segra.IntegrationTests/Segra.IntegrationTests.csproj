@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Backend\Core\Models\Bookmark.cs" Link="Sources\Bookmark.cs" />
+    <Compile Include="..\..\Backend\Core\Models\GameMatch.cs" Link="Sources\GameMatch.cs" />
+    <Compile Include="..\..\Backend\Shared\PathUtils.cs" Link="Sources\PathUtils.cs" />
+  </ItemGroup>
+
+</Project>

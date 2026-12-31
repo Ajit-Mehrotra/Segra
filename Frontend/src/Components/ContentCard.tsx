@@ -17,6 +17,7 @@ import {
   Copy,
   Bookmark,
   ExternalLink,
+  Shield,
   Skull,
 } from 'lucide-react';
 import { Link, Check } from 'lucide';
@@ -305,6 +306,7 @@ export default function ContentCard({
   const bookmarkIcons = getIconMapping(content?.igdbId);
   const KillIcon = bookmarkIcons.Kill;
   const GoalIcon = bookmarkIcons.Goal;
+  const SaveIcon = (bookmarkIcons as Record<string, typeof Shield>).Save ?? Shield;
 
   // Check if content was created within the last hour and hasn't been viewed yet
   const isRecent = useMemo((): boolean => {
@@ -656,9 +658,9 @@ export default function ContentCard({
             )}
             {singleMatchHasRow && (
               <div
-                className={`flex gap-1.5 min-w-0 px-1.5 py-1 ${singleMatchAvatar ? 'items-center' : 'items-baseline justify-center'}`}
+                className={`flex gap-1.5 min-w-0 px-2 py-1 ${singleMatchAvatar ? 'items-center' : 'items-baseline justify-center'}`}
               >
-                {singleMatch.result && !singleMatchScore && (
+                {singleMatch.result && (
                   <span
                     className={`shrink-0 font-bold uppercase tracking-wide ${matchResultTextClass[singleMatch.result]}`}
                   >
@@ -666,12 +668,8 @@ export default function ContentCard({
                   </span>
                 )}
                 {singleMatchHasTeamScore ? (
-                  <span className="shrink-0 font-bold tabular-nums">
-                    <span
-                      className={singleMatch.result ? matchResultTextClass[singleMatch.result] : ''}
-                    >
-                      {singleMatch.score}
-                    </span>
+                  <span className="shrink-0 font-semibold tabular-nums text-white">
+                    <span>{singleMatch.score}</span>
                     <span className="text-gray-400">
                       <span className="px-0.5">-</span>
                       {singleMatch.opponentScore}
@@ -875,6 +873,19 @@ export default function ContentCard({
                         className="text-gray-400 -translate-y-px"
                       />
                       {killDeath.goals}
+                    </span>
+                  )}
+                  {killDeath.saves > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1"
+                      aria-label={`${killDeath.saves} saves`}
+                    >
+                      <SaveIcon
+                        size={14}
+                        strokeWidth={2.25}
+                        className="text-gray-400 -translate-y-px"
+                      />
+                      {killDeath.saves}
                     </span>
                   )}
                 </span>

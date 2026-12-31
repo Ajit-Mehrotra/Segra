@@ -45,7 +45,16 @@ namespace Segra.Backend.Media
             if (session.GetFiles().Count > 1)
                 return await SaveSplitFilesAsync(session, igdbId, keepOnlyBookmarked, includeCurrent: true);
 
-            return await SplitFileAsync(session, filePath, TimeSpan.Zero, session.GetMatches(), session.GetBookmarks(), webcam, igdbId, keepOnlyBookmarked);
+            var matches = session.GetMatches();
+            var bookmarks = session.GetBookmarks();
+            if (session.SplitIntoMatches && session.DiscardWhenNoMatches && matches.Count == 0 && !bookmarks.Any(b => b.Type == BookmarkType.Manual))
+            {
+                Log.Information($"Deleting {filePath}: no match in it (Freeplay/Training/menus only)");
+                DeleteOriginal(filePath, webcam?.FilePath);
+                return [];
+            }
+
+            return await SplitFileAsync(session, filePath, TimeSpan.Zero, matches, bookmarks, webcam, igdbId, keepOnlyBookmarked);
         }
 
         // How far the files of a split recording have been saved

@@ -259,6 +259,8 @@ export interface GameHighlightPaddingOverride {
 
 export interface GameIntegrationSettings {
   enabled: boolean;
+  events?: Record<string, boolean>;
+  options?: Record<string, boolean>;
 }
 
 export interface GameIntegrations {

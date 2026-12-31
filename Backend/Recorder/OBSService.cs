@@ -2534,6 +2534,11 @@ namespace Segra.Backend.Recorder
                         Log.Information("Discarding session recording without manual bookmarks");
                         await MatchSplitService.DiscardUnsavedFilesAsync(session);
                     }
+                    else if (session.DiscardWhenNoMatches && session.SawIgnoredPractice && session.GetMatches().Count == 0 && !hasManualBookmarks)
+                    {
+                        Log.Information("Discarding practice/training-only recording (no real matches or manual bookmarks)");
+                        await MatchSplitService.DiscardUnsavedFilesAsync(session);
+                    }
                     else
                     {
                         // Ensure file is fully written to disk/network before thumbnail generation

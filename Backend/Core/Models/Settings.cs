@@ -1326,6 +1326,9 @@ namespace Segra.Backend.Core.Models
         // The Split Sessions Into Matches setting when the recording started
         [JsonIgnore]
         public bool SplitIntoMatches { get; set; }
+        // Set by match-tracking integrations when 0-match practice/menu sessions should be discarded
+        public bool DiscardWhenNoMatches { get; set; }
+        public bool SawIgnoredPractice { get; set; }
 
         // Webcam layout at start, with the session's webcam file when there is one
         [JsonIgnore]
@@ -1806,12 +1809,28 @@ namespace Segra.Backend.Core.Models
         [JsonPropertyName("enabled")]
         public bool Enabled { get; set; }
 
+        // Per-event bookmark toggles (event key -> enabled). Missing keys fall back to the integration's default.
+        [JsonPropertyName("events")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, bool>? Events { get; set; }
+
+        // Per-game integration boolean options (option key -> enabled). Missing keys fall back to the integration's default.
+        [JsonPropertyName("options")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, bool>? Options { get; set; }
+
         public GameIntegrationSettings(bool enabled = true)
         {
             Enabled = enabled;
         }
 
         public GameIntegrationSettings() : this(true) { }
+
+        public bool IsEventEnabled(string eventKey, bool defaultValue = true) =>
+            Events != null && Events.TryGetValue(eventKey, out var value) ? value : defaultValue;
+
+        public bool GetOption(string optionKey, bool defaultValue = false) =>
+            Options != null && Options.TryGetValue(optionKey, out var value) ? value : defaultValue;
     }
 
     public class GameIntegrations

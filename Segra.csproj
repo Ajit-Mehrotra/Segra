@@ -33,7 +33,7 @@
     <!-- Exclude leftover build output from the removed Inspector sub-project. Its generated
          AssemblyInfo.cs sits under this project folder and would otherwise be globbed into
          this compilation, leaking a duplicate AssemblyVersion (and masking the real version). -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);Inspector\**;HotkeyBroker\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Inspector\**;HotkeyBroker\**;Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <!-- Windows-only build settings -->
@@ -64,6 +64,12 @@
          unchanged. CA1416 (platform-compat) warnings for those unreachable paths are expected. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Segra.IntegrationTests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 
   <!-- Cross-platform packages (both TFMs) -->
   <ItemGroup>

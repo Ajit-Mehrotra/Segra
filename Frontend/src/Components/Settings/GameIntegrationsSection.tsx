@@ -1,10 +1,16 @@
 import { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useSettings, useSettingsUpdater } from '../../Context/SettingsContext';
-import { GameIntegrations } from '../../Models/types';
+import { useAppState } from '../../Context/AppStateContext';
 import {
   usePendingRecordingSettings,
   RECORDING_SETTING_GROUPS,
 } from '../../Hooks/usePendingRecordingSettings';
+import {
+  GAME_INTEGRATIONS,
+  GameIntegrationDef,
+  requestOpenGameSettings,
+} from '../../Utils/GameIntegrationRegistry';
 
 // Logo files are named after the integration id
 const LOGOS = import.meta.glob<string>('../../assets/game-logos/*.webp', {
@@ -22,163 +28,39 @@ const getLogoSize = (img: HTMLImageElement) => {
   return { width: height * ratio, height };
 };
 
-interface GameIntegration {
-  id: string;
-  name: string;
-  settingsKey: keyof GameIntegrations;
-  backgroundImage: string;
-  coverOpacity?: number;
-  // Shows a Beta label, with this as its tooltip
-  betaNote?: string;
-  warningText?: string;
-}
-
-const GAME_INTEGRATIONS: GameIntegration[] = [
-  {
-    id: 'lol',
-    name: 'League of Legends',
-    settingsKey: 'leagueOfLegends',
-    backgroundImage: 'https://segra.tv/api/games/cover/ar57ot',
-  },
-  {
-    id: 'cs2',
-    name: 'Counter-Strike 2',
-    settingsKey: 'counterStrike2',
-    backgroundImage: 'https://segra.tv/api/games/cover/coaczd',
-  },
-  {
-    id: 'fortnite',
-    name: 'Fortnite',
-    settingsKey: 'fortnite',
-    backgroundImage: 'https://segra.tv/api/games/cover/cocxbi',
-  },
-  {
-    id: 'valorant',
-    name: 'Valorant',
-    settingsKey: 'valorant',
-    backgroundImage: 'https://segra.tv/api/games/cover/cocqbp',
-  },
-  {
-    id: 'overwatch',
-    name: 'Overwatch',
-    settingsKey: 'overwatch',
-    backgroundImage: 'https://segra.tv/api/games/cover/cocqgt',
-    betaNote: 'Kills and assists only work with color\u00a0blind mode off.',
-  },
-  {
-    id: 'the-finals',
-    name: 'THE FINALS',
-    settingsKey: 'theFinals',
-    backgroundImage: 'https://segra.tv/api/games/cover/cod6ev',
-  },
-  {
-    id: 'modern-warfare-4',
-    name: 'Call of Duty: Modern Warfare 4',
-    settingsKey: 'modernWarfare4',
-    backgroundImage: 'https://segra.tv/api/games/cover/coc4mu',
-  },
-  {
-    id: 'gta',
-    name: 'Grand Theft Auto',
-    settingsKey: 'gta',
-    backgroundImage: 'https://segra.tv/api/games/cover/ar4pi5',
-  },
-  {
-    id: 'pubg',
-    name: 'PUBG: Battlegrounds',
-    settingsKey: 'pubg',
-    backgroundImage: 'https://segra.tv/api/games/cover/sc87ll',
-  },
-  {
-    id: 'rainbow-six-siege',
-    name: 'Rainbow Six Siege',
-    settingsKey: 'rainbowSixSiege',
-    backgroundImage: 'https://segra.tv/api/games/cover/ar6elp',
-  },
-  {
-    id: 'battlefield-6',
-    name: 'Battlefield 6',
-    settingsKey: 'battlefield6',
-    backgroundImage: 'https://segra.tv/api/games/cover/coa5zt',
-  },
-  {
-    id: 'rocket-league',
-    name: 'Rocket League',
-    settingsKey: 'rocketLeague',
-    backgroundImage: 'https://segra.tv/api/games/cover/ar5u6d',
-  },
-  {
-    id: 'rust',
-    name: 'Rust',
-    settingsKey: 'rust',
-    backgroundImage: 'https://segra.tv/api/games/cover/coajjj',
-    coverOpacity: 55,
-  },
-  {
-    id: 'wardogs',
-    name: 'WARDOGS',
-    settingsKey: 'wardogs',
-    backgroundImage: 'https://segra.tv/api/games/cover/cocs6d',
-  },
-  {
-    id: 'minecraft',
-    name: 'Minecraft',
-    settingsKey: 'minecraft',
-    backgroundImage: 'https://segra.tv/api/games/cover/co8fu7',
-  },
-  {
-    id: 'deadlock',
-    name: 'Deadlock',
-    settingsKey: 'deadlock',
-    backgroundImage: 'https://segra.tv/api/games/cover/scuhl8',
-  },
-  {
-    id: 'dota2',
-    name: 'Dota 2',
-    settingsKey: 'dota2',
-    backgroundImage: 'https://segra.tv/api/games/cover/q6dxlfgq7e01ktv2zejz',
-  },
-  {
-    id: 'war-thunder',
-    name: 'War Thunder',
-    settingsKey: 'warThunder',
-    backgroundImage: 'https://segra.tv/api/games/cover/co1p78',
-  },
-  {
-    id: 'runescape-dragonwilds',
-    name: 'RuneScape: Dragonwilds',
-    settingsKey: 'runescapeDragonwilds',
-    backgroundImage: 'https://segra.tv/api/games/cover/ar3en0',
-  },
-];
-GAME_INTEGRATIONS.sort((a, b) => a.name.localeCompare(b.name));
-
 interface GameIntegrationCardProps {
-  integration: GameIntegration;
+  integration: GameIntegrationDef;
   enabled: boolean;
   showBackground: boolean;
+  resolvedBackground?: string;
   onToggle: (enabled: boolean) => void;
+  onConfigure?: () => void;
 }
 
 function GameIntegrationCard({
   integration,
   enabled,
   showBackground,
+  resolvedBackground,
   onToggle,
+  onConfigure,
 }: GameIntegrationCardProps) {
   const logo = LOGOS[`../../assets/game-logos/${integration.id}.webp`];
   const [logoSize, setLogoSize] = useState<{ width: number; height: number }>();
+  const bgImage = integration.backgroundImage ?? resolvedBackground;
+  const hasSettings =
+    (integration.options?.length ?? 0) > 0 || (integration.events?.length ?? 0) > 0;
 
   return (
     <label
-      className={`relative block bg-base-200 px-4 py-3 rounded-lg border cursor-pointer transition-colors ${enabled ? 'border-primary' : 'border-base-400'}`}
+      className={`group relative block bg-base-200 px-4 py-3 rounded-lg border cursor-pointer transition-colors ${enabled ? 'border-primary' : 'border-base-400'}`}
     >
       {/* Background image */}
-      {showBackground && (
+      {showBackground && bgImage && (
         <div
           className="absolute inset-0 rounded-[inherit] bg-cover bg-center pointer-events-none"
           style={{
-            backgroundImage: `url(${integration.backgroundImage})`,
+            backgroundImage: `url(${bgImage})`,
             opacity: (integration.coverOpacity ?? 35) / 100,
           }}
         />
@@ -190,6 +72,21 @@ function GameIntegrationCard({
         >
           Beta
         </span>
+      )}
+      {hasSettings && onConfigure && (
+        <button
+          type="button"
+          title={`Configure ${integration.name} settings`}
+          aria-label={`Configure ${integration.name} settings`}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onConfigure();
+          }}
+          className="absolute bottom-1.5 right-1.5 z-20 p-1 rounded bg-base-300/80 hover:bg-base-300 text-base-content/75 hover:text-primary border border-base-400/70 transition-colors cursor-pointer"
+        >
+          <SlidersHorizontal size={13} />
+        </button>
       )}
       <div className="relative z-10">
         <div className="flex items-center justify-center gap-2 h-14">
@@ -222,10 +119,11 @@ function GameIntegrationCard({
 
 export default function GameIntegrationsSection() {
   const settings = useSettings();
+  const appState = useAppState();
   const updateSettings = useSettingsUpdater();
   const hasPendingChanges = usePendingRecordingSettings(RECORDING_SETTING_GROUPS.gameIntegrations);
 
-  const handleToggle = (settingsKey: GameIntegration['settingsKey'], enabled: boolean) => {
+  const handleToggle = (settingsKey: GameIntegrationDef['settingsKey'], enabled: boolean) => {
     updateSettings({
       gameIntegrations: {
         ...settings.gameIntegrations,
@@ -246,21 +144,33 @@ export default function GameIntegrationsSection() {
         )}
       </div>
       <p className="text-sm opacity-70 mb-4">
-        Enable automatic event detection for supported games. When enabled, Segra will automatically
-        bookmark kills, goals, and other events during gameplay.
+        Enable automatic match and event detection for supported games. Click a game in{' '}
+        <span className="font-medium text-base-content">Game Recording &amp; Overrides</span> above
+        (or its settings button) to configure per-game events and integration options.
       </p>
 
       {/* Up to 4 per row, based on the section's own width rather than the window */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(max(13rem,calc((100%_-_2.25rem)/4)),1fr))] gap-3">
-        {GAME_INTEGRATIONS.map((integration) => (
-          <GameIntegrationCard
-            key={integration.id}
-            integration={integration}
-            enabled={settings.gameIntegrations[integration.settingsKey].enabled}
-            showBackground={settings.showGameBackground && !settings.airplaneMode}
-            onToggle={(enabled) => handleToggle(integration.settingsKey, enabled)}
-          />
-        ))}
+        {GAME_INTEGRATIONS.map((integration) => {
+          const catalogCover = integration.igdbId
+            ? appState.gameList.find((g) => g.igdbId === integration.igdbId)?.coverImageId
+            : undefined;
+          return (
+            <GameIntegrationCard
+              key={integration.id}
+              integration={integration}
+              enabled={settings.gameIntegrations[integration.settingsKey]?.enabled ?? true}
+              showBackground={settings.showGameBackground && !settings.airplaneMode}
+              resolvedBackground={
+                catalogCover ? `https://segra.tv/api/games/cover/${catalogCover}` : undefined
+              }
+              onToggle={(enabled) => handleToggle(integration.settingsKey, enabled)}
+              onConfigure={() =>
+                requestOpenGameSettings({ name: integration.name, igdbId: integration.igdbId })
+              }
+            />
+          );
+        })}
       </div>
     </div>
   );

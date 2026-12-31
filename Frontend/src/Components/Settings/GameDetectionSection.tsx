@@ -9,9 +9,15 @@ import {
   RecordingMode,
 } from '../../Models/types';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Gamepad2, X, Plus, VolumeX, Volume2 } from 'lucide-react';
+import { Search, Gamepad2, X, Plus, VolumeX, Volume2, RotateCcw } from 'lucide-react';
 import { useModal } from '../../Context/ModalContext';
 import { clampInt } from '../../Utils/NumberUtils';
+import {
+  findGameIntegration,
+  GameIntegrationDef,
+  OPEN_GAME_SETTINGS_EVENT,
+  OpenGameSettingsDetail,
+} from '../../Utils/GameIntegrationRegistry';
 import CustomGameModal from '../CustomGameModal';
 import Button from '../Button';
 import DropdownSelect from '../DropdownSelect';
@@ -259,6 +265,7 @@ export default function GameDetectionSection() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const searchRef = useRef<HTMLDivElement>(null);
+  const panelAnchorRef = useRef<HTMLDivElement>(null);
 
   // Close the search dropdown when clicking outside of it.
   useEffect(() => {
@@ -272,6 +279,44 @@ export default function GameDetectionSection() {
   }, []);
 
   const games = settings.games;
+
+  // Open/select a specific game panel when requested from GameIntegrationsSection
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const { name, igdbId } = (event as CustomEvent<OpenGameSettingsDetail>).detail;
+      const existing = games.find(
+        (g) => g.name.toLowerCase() === name.toLowerCase() || (igdbId != null && g.igdbId === igdbId),
+      );
+      if (existing) {
+        setSelectedName(existing.name);
+      } else {
+        const entry =
+          (igdbId != null ? appState.gameList.find((g) => g.igdbId === igdbId) : undefined) ??
+          appState.gameList.find((g) => g.name.toLowerCase() === name.toLowerCase());
+        const newGame: GameSetting = {
+          name: entry?.name ?? name,
+          paths: [],
+          igdbId: entry?.igdbId ?? igdbId ?? null,
+          icon: entry?.icon,
+          customIcon: null,
+          record: null,
+          qualityOverride: null,
+          recordingModeOverride: null,
+          discardSessionsWithoutBookmarksOverride: null,
+          enableHdrOverride: null,
+          volumeOverride: null,
+          highlightPaddingOverride: null,
+        };
+        updateSettings({ games: [...games, newGame] });
+        setSelectedName(newGame.name);
+      }
+      setTimeout(() => {
+        panelAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+    };
+    window.addEventListener(OPEN_GAME_SETTINGS_EVENT, handler);
+    return () => window.removeEventListener(OPEN_GAME_SETTINGS_EVENT, handler);
+  }, [games, appState.gameList, updateSettings]);
 
   // No game is expanded by default; clicking a card toggles its panel open/closed.
   const selectedGame = useMemo(
@@ -517,15 +562,18 @@ export default function GameDetectionSection() {
           </div>
 
           {selectedGame && (
-            <GamePanel
-              key={selectedGame.name}
-              game={selectedGame}
-              iconId={resolveIcon(selectedGame)}
-              settings={settings}
-              codecs={appState.codecs}
-              maxDisplayHeight={appState.maxDisplayHeight}
-              onUpdate={(patch) => updateGame(selectedGame.name, patch)}
-            />
+            <div ref={panelAnchorRef}>
+              <GamePanel
+                key={selectedGame.name}
+                game={selectedGame}
+                iconId={resolveIcon(selectedGame)}
+                settings={settings}
+                codecs={appState.codecs}
+                maxDisplayHeight={appState.maxDisplayHeight}
+                onUpdate={(patch) => updateGame(selectedGame.name, patch)}
+                onUpdateSettings={updateSettings}
+              />
+            </div>
           )}
         </>
       )}
@@ -540,6 +588,7 @@ function GamePanel({
   codecs,
   maxDisplayHeight,
   onUpdate,
+  onUpdateSettings,
 }: {
   game: GameSetting;
   iconId?: string;
@@ -547,11 +596,13 @@ function GamePanel({
   codecs: ReturnType<typeof useAppState>['codecs'];
   maxDisplayHeight: number;
   onUpdate: (patch: Partial<GameSetting>) => void;
+  onUpdateSettings: ReturnType<typeof useSettingsUpdater>;
 }) {
   const q = game.qualityOverride;
   const mode = game.recordingModeOverride;
   const padding = game.highlightPaddingOverride;
   const [draggingVolume, setDraggingVolume] = useState<number | null>(null);
+  const integration = findGameIntegration(game.igdbId, game.name);
 
   // Quality override helpers ------------------------------------------------
   const enableQuality = () =>
@@ -630,6 +681,15 @@ function GamePanel({
           ))}
         </div>
       </div>
+
+      {/* Unified Game Integration settings (event tracking + game-specific options) */}
+      {integration && (
+        <GameIntegrationPanel
+          integration={integration}
+          settings={settings}
+          onUpdateSettings={onUpdateSettings}
+        />
+      )}
 
       {/* Recording quality override */}
       <OverrideSection
@@ -889,6 +949,162 @@ const OVERRIDE_DROPDOWN_CLASS = `btn border-[color-mix(in_oklab,var(--color-base
 function clampPadding(raw: string, fallback: number): number {
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? Math.min(60, Math.max(1, parsed)) : fallback;
+}
+
+function GameIntegrationPanel({
+  integration,
+  settings,
+  onUpdateSettings,
+}: {
+  integration: GameIntegrationDef;
+  settings: ReturnType<typeof useSettings>;
+  onUpdateSettings: ReturnType<typeof useSettingsUpdater>;
+}) {
+  const current = settings.gameIntegrations[integration.settingsKey] ?? { enabled: true };
+  const enabled = current.enabled ?? true;
+  const options = integration.options ?? [];
+  const events = integration.events ?? [];
+
+  const updateIntegration = (patch: Partial<typeof current>) => {
+    onUpdateSettings({
+      gameIntegrations: {
+        ...settings.gameIntegrations,
+        [integration.settingsKey]: {
+          ...current,
+          ...patch,
+        },
+      },
+    });
+  };
+
+  const setOption = (key: string, value: boolean) => {
+    updateIntegration({
+      options: { ...(current.options ?? {}), [key]: value },
+    });
+  };
+
+  const setEvent = (key: string, value: boolean) => {
+    updateIntegration({
+      events: { ...(current.events ?? {}), [key]: value },
+    });
+  };
+
+  const setAllEvents = (value: boolean) => {
+    const next: Record<string, boolean> = {};
+    for (const ev of events) next[ev.key] = value;
+    updateIntegration({ events: next });
+  };
+
+  const resetDefaults = () => {
+    updateIntegration({ events: undefined, options: undefined });
+  };
+
+  const hasCustomOverrides =
+    Object.keys(current.events ?? {}).length > 0 || Object.keys(current.options ?? {}).length > 0;
+
+  return (
+    <OverrideSection
+      title="Game Integration"
+      description={
+        integration.betaNote ??
+        'Automatic match splitting and gameplay event bookmarks for this game.'
+      }
+      enabled={enabled}
+      onToggle={(nextEnabled) => updateIntegration({ enabled: nextEnabled })}
+    >
+      {(options.length > 0 || events.length > 0) && (
+        <div className="space-y-4">
+          {options.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-wider opacity-60">
+                Options
+              </div>
+              {options.map((opt) => {
+                const checked = current.options?.[opt.key] ?? opt.defaultValue;
+                return (
+                  <label
+                    key={opt.key}
+                    className="flex items-start gap-3 cursor-pointer p-3 bg-base-300 rounded-lg border border-base-400"
+                  >
+                    <input
+                      type="checkbox"
+                      className="checkbox checkbox-primary checkbox-sm mt-0.5"
+                      checked={checked}
+                      onChange={(e) => setOption(opt.key, e.target.checked)}
+                    />
+                    <div>
+                      <div className="text-sm font-semibold">{opt.label}</div>
+                      <div className="text-xs opacity-70 mt-0.5">{opt.description}</div>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          {events.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold uppercase tracking-wider opacity-60">
+                  Tracked Events
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAllEvents(true)}
+                    className="btn btn-xs btn-ghost text-xs opacity-75 hover:opacity-100"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAllEvents(false)}
+                    className="btn btn-xs btn-ghost text-xs opacity-75 hover:opacity-100"
+                  >
+                    None
+                  </button>
+                  {hasCustomOverrides && (
+                    <button
+                      type="button"
+                      onClick={resetDefaults}
+                      className="btn btn-xs btn-ghost text-xs opacity-75 hover:opacity-100 gap-1"
+                    >
+                      <RotateCcw size={11} />
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {events.map((ev) => {
+                  const checked = current.events?.[ev.key] ?? ev.defaultEnabled;
+                  return (
+                    <label
+                      key={ev.key}
+                      title={ev.description}
+                      className={`flex items-center gap-2.5 cursor-pointer px-3 py-2 rounded-lg border transition-colors ${OPTION_HOVER} ${
+                        checked
+                          ? 'bg-base-300 border-primary/60'
+                          : 'bg-base-300/60 border-base-400 opacity-75'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="checkbox checkbox-primary checkbox-xs"
+                        checked={checked}
+                        onChange={(e) => setEvent(ev.key, e.target.checked)}
+                      />
+                      <span className="text-xs font-medium truncate">{ev.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </OverrideSection>
+  );
 }
 
 function QualityOverrideEditor({

@@ -547,120 +547,25 @@ namespace Segra.Backend.Core
                 var current = settings.GameIntegrations;
                 var updated = updatedSettings.GameIntegrations;
 
-                if (current.CounterStrike2.Enabled != updated.CounterStrike2.Enabled)
-                {
-                    Log.Information($"GameIntegrations.CounterStrike2.Enabled changed from '{current.CounterStrike2.Enabled}' to '{updated.CounterStrike2.Enabled}'");
-                    current.CounterStrike2.Enabled = updated.CounterStrike2.Enabled;
-                    hasChanges = true;
-                }
-                if (current.LeagueOfLegends.Enabled != updated.LeagueOfLegends.Enabled)
-                {
-                    Log.Information($"GameIntegrations.LeagueOfLegends.Enabled changed from '{current.LeagueOfLegends.Enabled}' to '{updated.LeagueOfLegends.Enabled}'");
-                    current.LeagueOfLegends.Enabled = updated.LeagueOfLegends.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Pubg.Enabled != updated.Pubg.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Pubg.Enabled changed from '{current.Pubg.Enabled}' to '{updated.Pubg.Enabled}'");
-                    current.Pubg.Enabled = updated.Pubg.Enabled;
-                    hasChanges = true;
-                }
-                if (current.RocketLeague.Enabled != updated.RocketLeague.Enabled)
-                {
-                    Log.Information($"GameIntegrations.RocketLeague.Enabled changed from '{current.RocketLeague.Enabled}' to '{updated.RocketLeague.Enabled}'");
-                    current.RocketLeague.Enabled = updated.RocketLeague.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Gta.Enabled != updated.Gta.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Gta.Enabled changed from '{current.Gta.Enabled}' to '{updated.Gta.Enabled}'");
-                    current.Gta.Enabled = updated.Gta.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Dota2.Enabled != updated.Dota2.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Dota2.Enabled changed from '{current.Dota2.Enabled}' to '{updated.Dota2.Enabled}'");
-                    current.Dota2.Enabled = updated.Dota2.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Rust.Enabled != updated.Rust.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Rust.Enabled changed from '{current.Rust.Enabled}' to '{updated.Rust.Enabled}'");
-                    current.Rust.Enabled = updated.Rust.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Minecraft.Enabled != updated.Minecraft.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Minecraft.Enabled changed from '{current.Minecraft.Enabled}' to '{updated.Minecraft.Enabled}'");
-                    current.Minecraft.Enabled = updated.Minecraft.Enabled;
-                    hasChanges = true;
-                }
-                if (current.RunescapeDragonwilds.Enabled != updated.RunescapeDragonwilds.Enabled)
-                {
-                    Log.Information($"GameIntegrations.RunescapeDragonwilds.Enabled changed from '{current.RunescapeDragonwilds.Enabled}' to '{updated.RunescapeDragonwilds.Enabled}'");
-                    current.RunescapeDragonwilds.Enabled = updated.RunescapeDragonwilds.Enabled;
-                    hasChanges = true;
-                }
-                if (current.WarThunder.Enabled != updated.WarThunder.Enabled)
-                {
-                    Log.Information($"GameIntegrations.WarThunder.Enabled changed from '{current.WarThunder.Enabled}' to '{updated.WarThunder.Enabled}'");
-                    current.WarThunder.Enabled = updated.WarThunder.Enabled;
-                    hasChanges = true;
-                }
-                if (current.RainbowSixSiege.Enabled != updated.RainbowSixSiege.Enabled)
-                {
-                    Log.Information($"GameIntegrations.RainbowSixSiege.Enabled changed from '{current.RainbowSixSiege.Enabled}' to '{updated.RainbowSixSiege.Enabled}'");
-                    current.RainbowSixSiege.Enabled = updated.RainbowSixSiege.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Wardogs.Enabled != updated.Wardogs.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Wardogs.Enabled changed from '{current.Wardogs.Enabled}' to '{updated.Wardogs.Enabled}'");
-                    current.Wardogs.Enabled = updated.Wardogs.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Deadlock.Enabled != updated.Deadlock.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Deadlock.Enabled changed from '{current.Deadlock.Enabled}' to '{updated.Deadlock.Enabled}'");
-                    current.Deadlock.Enabled = updated.Deadlock.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Battlefield6.Enabled != updated.Battlefield6.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Battlefield6.Enabled changed from '{current.Battlefield6.Enabled}' to '{updated.Battlefield6.Enabled}'");
-                    current.Battlefield6.Enabled = updated.Battlefield6.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Valorant.Enabled != updated.Valorant.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Valorant.Enabled changed from '{current.Valorant.Enabled}' to '{updated.Valorant.Enabled}'");
-                    current.Valorant.Enabled = updated.Valorant.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Overwatch.Enabled != updated.Overwatch.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Overwatch.Enabled changed from '{current.Overwatch.Enabled}' to '{updated.Overwatch.Enabled}'");
-                    current.Overwatch.Enabled = updated.Overwatch.Enabled;
-                    hasChanges = true;
-                }
-                if (current.Fortnite.Enabled != updated.Fortnite.Enabled)
-                {
-                    Log.Information($"GameIntegrations.Fortnite.Enabled changed from '{current.Fortnite.Enabled}' to '{updated.Fortnite.Enabled}'");
-                    current.Fortnite.Enabled = updated.Fortnite.Enabled;
-                    hasChanges = true;
-                }
-                if (current.TheFinals.Enabled != updated.TheFinals.Enabled)
-                {
-                    Log.Information($"GameIntegrations.TheFinals.Enabled changed from '{current.TheFinals.Enabled}' to '{updated.TheFinals.Enabled}'");
-                    current.TheFinals.Enabled = updated.TheFinals.Enabled;
-                    hasChanges = true;
-                }
-                if (current.ModernWarfare4.Enabled != updated.ModernWarfare4.Enabled)
-                {
-                    Log.Information($"GameIntegrations.ModernWarfare4.Enabled changed from '{current.ModernWarfare4.Enabled}' to '{updated.ModernWarfare4.Enabled}'");
-                    current.ModernWarfare4.Enabled = updated.ModernWarfare4.Enabled;
-                    hasChanges = true;
-                }
+                hasChanges |= SyncGameIntegration(current.CounterStrike2, updated.CounterStrike2, nameof(GameIntegrations.CounterStrike2));
+                hasChanges |= SyncGameIntegration(current.LeagueOfLegends, updated.LeagueOfLegends, nameof(GameIntegrations.LeagueOfLegends));
+                hasChanges |= SyncGameIntegration(current.Pubg, updated.Pubg, nameof(GameIntegrations.Pubg));
+                hasChanges |= SyncGameIntegration(current.RocketLeague, updated.RocketLeague, nameof(GameIntegrations.RocketLeague));
+                hasChanges |= SyncGameIntegration(current.Gta, updated.Gta, nameof(GameIntegrations.Gta));
+                hasChanges |= SyncGameIntegration(current.Dota2, updated.Dota2, nameof(GameIntegrations.Dota2));
+                hasChanges |= SyncGameIntegration(current.Rust, updated.Rust, nameof(GameIntegrations.Rust));
+                hasChanges |= SyncGameIntegration(current.Minecraft, updated.Minecraft, nameof(GameIntegrations.Minecraft));
+                hasChanges |= SyncGameIntegration(current.RunescapeDragonwilds, updated.RunescapeDragonwilds, nameof(GameIntegrations.RunescapeDragonwilds));
+                hasChanges |= SyncGameIntegration(current.WarThunder, updated.WarThunder, nameof(GameIntegrations.WarThunder));
+                hasChanges |= SyncGameIntegration(current.RainbowSixSiege, updated.RainbowSixSiege, nameof(GameIntegrations.RainbowSixSiege));
+                hasChanges |= SyncGameIntegration(current.Wardogs, updated.Wardogs, nameof(GameIntegrations.Wardogs));
+                hasChanges |= SyncGameIntegration(current.Deadlock, updated.Deadlock, nameof(GameIntegrations.Deadlock));
+                hasChanges |= SyncGameIntegration(current.Battlefield6, updated.Battlefield6, nameof(GameIntegrations.Battlefield6));
+                hasChanges |= SyncGameIntegration(current.Valorant, updated.Valorant, nameof(GameIntegrations.Valorant));
+                hasChanges |= SyncGameIntegration(current.Overwatch, updated.Overwatch, nameof(GameIntegrations.Overwatch));
+                hasChanges |= SyncGameIntegration(current.Fortnite, updated.Fortnite, nameof(GameIntegrations.Fortnite));
+                hasChanges |= SyncGameIntegration(current.TheFinals, updated.TheFinals, nameof(GameIntegrations.TheFinals));
+                hasChanges |= SyncGameIntegration(current.ModernWarfare4, updated.ModernWarfare4, nameof(GameIntegrations.ModernWarfare4));
             }
 
             if (updatedSettings.Games != null)
@@ -1416,6 +1321,52 @@ namespace Segra.Backend.Core
 
             await LoadContentFromFolderIntoState();
             Log.Information("Cache migration completed");
+        }
+
+        private static bool SyncGameIntegration(GameIntegrationSettings? current, GameIntegrationSettings? updated, string name)
+        {
+            if (current == null || updated == null)
+                return false;
+
+            bool changed = false;
+            if (current.Enabled != updated.Enabled)
+            {
+                Log.Information($"GameIntegrations.{name}.Enabled changed from '{current.Enabled}' to '{updated.Enabled}'");
+                current.Enabled = updated.Enabled;
+                changed = true;
+            }
+
+            if (!BoolDictionariesEqual(current.Events, updated.Events))
+            {
+                current.Events = updated.Events is { Count: > 0 } ? new Dictionary<string, bool>(updated.Events) : null;
+                Log.Information($"GameIntegrations.{name}.Events updated ({current.Events?.Count ?? 0} override(s))");
+                changed = true;
+            }
+
+            if (!BoolDictionariesEqual(current.Options, updated.Options))
+            {
+                current.Options = updated.Options is { Count: > 0 } ? new Dictionary<string, bool>(updated.Options) : null;
+                Log.Information($"GameIntegrations.{name}.Options updated ({current.Options?.Count ?? 0} override(s))");
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        private static bool BoolDictionariesEqual(Dictionary<string, bool>? a, Dictionary<string, bool>? b)
+        {
+            int countA = a?.Count ?? 0;
+            int countB = b?.Count ?? 0;
+            if (countA != countB)
+                return false;
+            if (countA == 0)
+                return true;
+            foreach (var (key, value) in a!)
+            {
+                if (!b!.TryGetValue(key, out var other) || other != value)
+                    return false;
+            }
+            return true;
         }
 
         private static bool IsMetadataFile(string filePath)
