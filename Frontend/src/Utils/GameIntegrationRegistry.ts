@@ -114,6 +114,37 @@ export const GAME_INTEGRATIONS: GameIntegrationDef[] = [
     igdbId: 11198,
     settingsKey: 'rocketLeague',
     backgroundImage: 'https://segra.tv/api/games/cover/ar5u6d',
+    betaNote:
+      'Uses Rocket League\u2019s official Stats API for per-match splitting and events. Restart Rocket League once after enabling.',
+    options: [
+      {
+        key: 'recordFreeplayAndTraining',
+        label: 'Keep Freeplay & Training Footage',
+        description:
+          'Off by default \u2014 Freeplay and Training sessions are ignored and automatically discarded unless you add a manual bookmark.',
+        defaultValue: false,
+      },
+    ],
+    events: [
+      { key: 'goal', label: 'Goals', defaultEnabled: true },
+      { key: 'overtimeGoal', label: 'Overtime Goals', defaultEnabled: true },
+      { key: 'aerialGoal', label: 'Aerial Goals', defaultEnabled: true },
+      { key: 'longGoal', label: 'Long Goals', defaultEnabled: true },
+      { key: 'bicycleGoal', label: 'Bicycle Goals', defaultEnabled: true },
+      { key: 'backwardsGoal', label: 'Backwards Goals', defaultEnabled: true },
+      { key: 'turtleGoal', label: 'Turtle Goals', defaultEnabled: true },
+      { key: 'poolShot', label: 'Pool Shots', defaultEnabled: true },
+      { key: 'hatTrick', label: 'Hat Tricks', defaultEnabled: true },
+      { key: 'save', label: 'Saves', defaultEnabled: true },
+      { key: 'epicSave', label: 'Epic Saves', defaultEnabled: true },
+      { key: 'savior', label: 'Savior (3 Saves)', defaultEnabled: true },
+      { key: 'assist', label: 'Assists', defaultEnabled: true },
+      { key: 'playmaker', label: 'Playmaker (3 Assists)', defaultEnabled: true },
+      { key: 'demolition', label: 'Demolitions', defaultEnabled: true },
+      { key: 'extermination', label: 'Extermination', defaultEnabled: true },
+      { key: 'demolished', label: 'Demolished', defaultEnabled: true },
+      { key: 'mvp', label: 'MVP', defaultEnabled: true },
+    ],
   },
   {
     id: 'rust',

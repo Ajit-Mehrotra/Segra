@@ -18,6 +18,7 @@ const CHARACTER_IMAGES = import.meta.glob<string>('../assets/champions/*/*.webp'
 const MAP_IMAGE_FOLDERS: Record<number, string> = {
   242408: 'counter-strike-2',
   7360: 'rainbow-six-siege',
+  11198: 'rocket-league',
 };
 const CHARACTER_IMAGE_FOLDERS: Record<number, string> = {
   115: 'league-of-legends',
@@ -46,9 +47,16 @@ export function getMatchImage(igdbId: number | undefined, match: Match): MatchIm
     return src ? { src, square: true } : undefined;
   }
   const mapFolder = MAP_IMAGE_FOLDERS[igdbId];
-  const src =
-    mapFolder && match.map && MAP_IMAGES[`../assets/maps/${mapFolder}/${toSlug(match.map)}.webp`];
-  return src ? { src, square: false } : undefined;
+  if (!mapFolder || !match.map) return undefined;
+  const exact = MAP_IMAGES[`../assets/maps/${mapFolder}/${toSlug(match.map)}.webp`];
+  if (exact) return { src: exact, square: false };
+  // Fall back to base arena name for weather/variant suffixes like "DFH Stadium (Stormy)" -> "dfh-stadium"
+  const baseName = match.map.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const base =
+    baseName && baseName !== match.map
+      ? MAP_IMAGES[`../assets/maps/${mapFolder}/${toSlug(baseName)}.webp`]
+      : undefined;
+  return base ? { src: base, square: false } : undefined;
 }
 
 export const matchResultTextClass: Record<MatchResult, string> = {

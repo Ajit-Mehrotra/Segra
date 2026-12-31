@@ -116,15 +116,34 @@ export enum BookmarkType {
   Manual = 'Manual',
   Kill = 'Kill',
   Goal = 'Goal',
+  Save = 'Save',
   Assist = 'Assist',
   Death = 'Death',
+  Victory = 'Victory',
 }
 
 export const includeInHighlight = (type: BookmarkType): boolean =>
-  type === BookmarkType.Kill || type === BookmarkType.Goal;
+  type === BookmarkType.Kill ||
+  type === BookmarkType.Goal ||
+  type === BookmarkType.Save ||
+  type === BookmarkType.Victory;
 
 export enum BookmarkSubtype {
   Headshot = 'Headshot',
+  EpicSave = 'EpicSave',
+  Savior = 'Savior',
+  HatTrick = 'HatTrick',
+  OvertimeGoal = 'OvertimeGoal',
+  AerialGoal = 'AerialGoal',
+  LongGoal = 'LongGoal',
+  BicycleGoal = 'BicycleGoal',
+  BackwardsGoal = 'BackwardsGoal',
+  TurtleGoal = 'TurtleGoal',
+  PoolShot = 'PoolShot',
+  Playmaker = 'Playmaker',
+  Demolition = 'Demolition',
+  Extermination = 'Extermination',
+  Mvp = 'Mvp',
 }
 
 export enum HotkeyAction {

@@ -1,6 +1,6 @@
 import { createElement, forwardRef } from 'react';
 import type { LucideIcon, LucideIconNode, LucideProps } from 'lucide-react';
-import { Icon, Bookmark, HeartHandshake, Skull, Swords } from 'lucide-react';
+import { Icon, Bookmark, Flame, HeartHandshake, Shield, Skull, Swords, Trophy } from 'lucide-react';
 import { crosshair2Dot } from '@lucide/lab';
 import { BookmarkType } from '../Models/types';
 
@@ -33,12 +33,15 @@ const DEFAULT_ICON_MAPPING: Record<BookmarkType, LucideIcon> = {
   Manual: Bookmark,
   Kill: Crosshair2Dot,
   Goal: SoccerBall,
+  Save: Shield,
   Assist: HeartHandshake,
   Death: Skull,
+  Victory: Trophy,
 };
 
 const GAME_ICON_OVERRIDES: Record<number, Partial<Record<BookmarkType, LucideIcon>>> = {
   115: { Kill: Swords }, // League of Legends
+  11198: { Kill: Flame }, // Rocket League (Demolitions)
 };
 
 export function getIconMapping(igdbId?: number): Record<BookmarkType, LucideIcon> {

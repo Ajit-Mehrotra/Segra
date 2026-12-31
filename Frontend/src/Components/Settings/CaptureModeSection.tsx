@@ -13,6 +13,7 @@ const MATCH_GAMES = [
   { igdbId: 2963, name: 'Dota 2' },
   { igdbId: 115, name: 'League of Legends' },
   { igdbId: 7360, name: 'Rainbow Six Siege' },
+  { igdbId: 11198, name: 'Rocket League' },
 ];
 
 interface CaptureModeSectionProps {
