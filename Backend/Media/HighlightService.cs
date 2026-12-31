@@ -14,12 +14,16 @@ namespace Segra.Backend.Media
     /// </summary>
     public static class HighlightService
     {
+        // Serializes highlight jobs so concurrent post-match triggers never collide on output filenames or FFmpeg I/O
+        private static readonly SemaphoreSlim _highlightLock = new(1, 1);
+
         /// <summary>
         /// Creates a highlight video from all highlight-worthy bookmarks (Kill, Goal, etc.).
         /// Uses stream copy for fast extraction without re-encoding.
         /// </summary>
         public static async Task CreateHighlightFromBookmarks(string contentId, Action<int, string>? progressCallback = null)
         {
+            await _highlightLock.WaitAsync();
             try
             {
                 Log.Information($"Starting highlight creation for: {contentId}");
@@ -73,7 +77,7 @@ namespace Segra.Backend.Media
                 Directory.CreateDirectory(outputFolder);
 
                 string outputFileName = $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.mp4";
-                string outputFilePath = PathUtils.Combine(outputFolder, outputFileName);
+                string outputFilePath = PathUtils.GetUniqueFilePath(PathUtils.Combine(outputFolder, outputFileName));
 
                 progressCallback?.Invoke(10, "Extracting clips...");
 
@@ -121,6 +125,10 @@ namespace Segra.Backend.Media
                 Log.Error(ex, $"Error creating highlight for {contentId}");
                 progressCallback?.Invoke(-1, $"Error: {ex.Message}");
             }
+            finally
+            {
+                _highlightLock.Release();
+            }
         }
 
         /// <summary>
@@ -153,6 +161,7 @@ namespace Segra.Backend.Media
 
             List<string> tempFiles = new();
             string? concatFilePath = null;
+            string tempOutputPath = outputFilePath + ".partial";
             bool outputExisted = File.Exists(outputFilePath);
             bool succeeded = false;
 
@@ -253,8 +262,13 @@ namespace Segra.Backend.Media
                         }
                     }
                 }
-                concatArguments.Add(outputFilePath);
+                concatArguments.Add(tempOutputPath);
                 await FFmpegService.RunSimple(concatArguments);
+
+                if (File.Exists(tempOutputPath))
+                {
+                    File.Move(tempOutputPath, outputFilePath, overwrite: true);
+                }
 
                 progressCallback?.Invoke(1.0, "Done");
                 succeeded = File.Exists(outputFilePath);
@@ -285,6 +299,12 @@ namespace Segra.Backend.Media
                 if (!string.IsNullOrEmpty(concatFilePath))
                 {
                     try { File.Delete(concatFilePath); }
+                    catch { /* ignore cleanup errors */ }
+                }
+
+                if (File.Exists(tempOutputPath))
+                {
+                    try { File.Delete(tempOutputPath); }
                     catch { /* ignore cleanup errors */ }
                 }
 

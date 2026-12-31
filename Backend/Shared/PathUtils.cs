@@ -29,5 +29,20 @@ namespace Segra.Backend.Shared
         {
             return Normalize(Path.Combine(path1, path2, path3, path4));
         }
+
+        /// <summary>
+        /// Returns <paramref name="filePath"/> if unused, otherwise appends <c>_1</c>, <c>_2</c>, ...
+        /// before the extension until neither the target path nor a <c>.partial</c> temp sibling exists.
+        /// </summary>
+        public static string GetUniqueFilePath(string filePath)
+        {
+            string directory = Path.GetDirectoryName(filePath) ?? string.Empty;
+            string name = Path.GetFileNameWithoutExtension(filePath);
+            string extension = Path.GetExtension(filePath);
+            string candidate = Normalize(filePath);
+            for (int i = 1; File.Exists(candidate) || File.Exists(candidate + ".partial"); i++)
+                candidate = Combine(directory, $"{name}_{i}{extension}");
+            return candidate;
+        }
     }
 }

@@ -88,6 +88,23 @@ namespace Segra.Backend.Games
             }
         }
 
+        // Drops an active match that turned out not to be a real game (e.g. Freeplay/Training) so it neither
+        // creates an empty session nor cancels the previous match's post-match split.
+        public void Discard()
+        {
+            lock (_lock)
+            {
+                if (!IsCurrent() || _ended)
+                    return;
+
+                _recording!.RemoveMatch(_match!);
+                _match = null;
+                _recording = null;
+                _ended = false;
+                Log.Information("Match discarded");
+            }
+        }
+
         // Continues the last match, e.g. after reconnecting to the same game
         public bool Resume()
         {

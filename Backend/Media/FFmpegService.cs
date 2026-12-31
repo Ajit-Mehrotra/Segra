@@ -1,6 +1,7 @@
 using Serilog;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace Segra.Backend.Media
@@ -169,13 +170,49 @@ namespace Segra.Backend.Media
         public static string Summarize(FFmpegException ex) => ex.Detail?.Split('\n')[0] ?? Describe(ex.ExitCode).Message;
     }
 
-    public static class FFmpegService
+    public static partial class FFmpegService
     {
+        // Serializes heavy background FFmpeg disk jobs (match cuts, highlight concat/extract, waveforms,
+        // space reclaim) so multiple passes never thrash the same mechanical HDD at once.
+        private static readonly SemaphoreSlim BackgroundDiskLock = new(1, 1);
+
 #if WINDOWS
         private const string FFmpegExecutable = "ffmpeg.exe";
+        private const int ProcessIoPriorityClass = 33;
+        private const int IoPriorityHintLow = 1;
+
+        [LibraryImport("ntdll.dll")]
+        private static partial int NtSetInformationProcess(nint processHandle, int processInformationClass, ref int processInformation, int processInformationLength);
 #else
         private const string FFmpegExecutable = "ffmpeg";
 #endif
+
+        /// <summary>
+        /// Lowers a background FFmpeg child process's CPU priority (and I/O priority on Windows)
+        /// so media jobs never starve an active game loading assets from disk.
+        /// </summary>
+        private static void ApplyBackgroundPriority(Process process)
+        {
+            try
+            {
+                process.PriorityClass = ProcessPriorityClass.BelowNormal;
+            }
+            catch
+            {
+                // Process may have exited before priority could be lowered
+            }
+#if WINDOWS
+            try
+            {
+                int ioPriority = IoPriorityHintLow;
+                _ = NtSetInformationProcess(process.Handle, ProcessIoPriorityClass, ref ioPriority, sizeof(int));
+            }
+            catch
+            {
+                // Ignore if process already exited or OS rejects the hint
+            }
+#endif
+        }
 
         /// <summary>
         /// Gets the path to the ffmpeg executable.
@@ -411,39 +448,48 @@ namespace Segra.Backend.Media
             Log.Information("Running simple ffmpeg with arguments: {Arguments}", string.Join(" ", processStartInfo.ArgumentList));
 
             var errors = new FFmpegErrorCollector();
-            using (var process = new Process { StartInfo = processStartInfo })
+            await BackgroundDiskLock.WaitAsync();
+            try
             {
-                try
+                using (var process = new Process { StartInfo = processStartInfo })
                 {
-                    // Attach event handlers before starting
-                    process.OutputDataReceived += (sender, e) => { };
-                    process.ErrorDataReceived += (sender, e) =>
+                    try
                     {
-                        if (!string.IsNullOrEmpty(e.Data)) errors.Add(e.Data);
-                    };
+                        // Attach event handlers before starting
+                        process.OutputDataReceived += (sender, e) => { };
+                        process.ErrorDataReceived += (sender, e) =>
+                        {
+                            if (!string.IsNullOrEmpty(e.Data)) errors.Add(e.Data);
+                        };
 
-                    process.Start();
+                        process.Start();
+                        ApplyBackgroundPriority(process);
 
-                    // Begin async reading to prevent buffer deadlock
-                    process.BeginOutputReadLine();
-                    process.BeginErrorReadLine();
+                        // Begin async reading to prevent buffer deadlock
+                        process.BeginOutputReadLine();
+                        process.BeginErrorReadLine();
 
-                    await process.WaitForExitAsync();
+                        await process.WaitForExitAsync();
 
-                    Log.Information($"FFmpeg process completed with exit code: {process.ExitCode}");
+                        Log.Information($"FFmpeg process completed with exit code: {process.ExitCode}");
 
-                    if (process.ExitCode != 0)
+                        if (process.ExitCode != 0)
+                        {
+                            throw new FFmpegException(process.ExitCode, errors.Detail);
+                        }
+                    }
+                    catch (Exception ex)
                     {
-                        throw new FFmpegException(process.ExitCode, errors.Detail);
+                        Log.Error($"Error in FFmpeg process: {ex.Message}");
+                        if (ex is FFmpegException { Detail: not null } ffEx)
+                            Log.Error($"FFmpeg error: {ffEx.Detail}");
+                        throw;
                     }
                 }
-                catch (Exception ex)
-                {
-                    Log.Error($"Error in FFmpeg process: {ex.Message}");
-                    if (ex is FFmpegException { Detail: not null } ffEx)
-                        Log.Error($"FFmpeg error: {ffEx.Detail}");
-                    throw;
-                }
+            }
+            finally
+            {
+                BackgroundDiskLock.Release();
             }
         }
 
@@ -474,6 +520,7 @@ namespace Segra.Backend.Media
             using (var ffmpegProcess = new Process { StartInfo = processInfo })
             {
                 ffmpegProcess.Start();
+                ApplyBackgroundPriority(ffmpegProcess);
 
                 // Read streams concurrently to prevent deadlocks from full buffers, using BaseStream for raw binary
                 using var ms = new MemoryStream();
@@ -940,29 +987,38 @@ namespace Segra.Backend.Media
             processStartInfo.ArgumentList.Add("pipe:1");
 
             var errors = new FFmpegErrorCollector();
-            using var process = new Process { StartInfo = processStartInfo };
-            process.ErrorDataReceived += (_, e) =>
-            {
-                if (!string.IsNullOrEmpty(e.Data)) errors.Add(e.Data);
-            };
-
-            process.Start();
-            process.BeginErrorReadLine();
-
+            await BackgroundDiskLock.WaitAsync();
             try
             {
-                await consumePcm(process.StandardOutput.BaseStream);
-                await process.WaitForExitAsync();
-
-                if (process.ExitCode != 0)
+                using var process = new Process { StartInfo = processStartInfo };
+                process.ErrorDataReceived += (_, e) =>
                 {
-                    throw new FFmpegException(process.ExitCode, errors.Detail);
+                    if (!string.IsNullOrEmpty(e.Data)) errors.Add(e.Data);
+                };
+
+                process.Start();
+                ApplyBackgroundPriority(process);
+                process.BeginErrorReadLine();
+
+                try
+                {
+                    await consumePcm(process.StandardOutput.BaseStream);
+                    await process.WaitForExitAsync();
+
+                    if (process.ExitCode != 0)
+                    {
+                        throw new FFmpegException(process.ExitCode, errors.Detail);
+                    }
+                }
+                catch
+                {
+                    try { if (!process.HasExited) process.Kill(); } catch { }
+                    throw;
                 }
             }
-            catch
+            finally
             {
-                try { if (!process.HasExited) process.Kill(); } catch { }
-                throw;
+                BackgroundDiskLock.Release();
             }
         }
     }

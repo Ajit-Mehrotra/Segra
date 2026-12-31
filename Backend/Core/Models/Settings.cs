@@ -1378,6 +1378,14 @@ namespace Segra.Backend.Core.Models
             }
         }
 
+        public void RemoveMatch(GameMatch match)
+        {
+            lock (_matchesLock)
+            {
+                _matches.Remove(match);
+            }
+        }
+
         public List<GameMatch> GetMatches()
         {
             lock (_matchesLock)

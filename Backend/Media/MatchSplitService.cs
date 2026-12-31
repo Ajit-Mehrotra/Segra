@@ -21,6 +21,8 @@ namespace Segra.Backend.Media
         private static readonly TimeSpan MinTrimForSingleMatch = TimeSpan.FromMinutes(3);
         // Cuts are written under this suffix and renamed once all of them are complete
         private const string PartialSuffix = ".partial";
+        // Returned by SplitFileAsync when a multi-part FFmpeg copy is deferred until recording stops
+        private static readonly List<SplitSession> DeferredSplit = [];
 
         private sealed record Part(GameMatch Match, TimeSpan Start, TimeSpan End)
         {
@@ -129,7 +131,10 @@ namespace Segra.Backend.Media
                     int i = progress.SavedFiles;
                     // Where the next file starts by the clock, for when this one can't be measured
                     TimeSpan? nextStart = i + 1 < files.Count ? files[i + 1].Start : null;
-                    progress.NextStart = await SaveSplitFileAsync(session, files[i].Path, progress.NextStart, nextStart, igdbId, keepOnlyBookmarked, saved);
+                    var result = await SaveSplitFileAsync(session, files[i].Path, progress.NextStart, nextStart, igdbId, keepOnlyBookmarked, saved, deferHeavySplit: !includeCurrent);
+                    if (result == null)
+                        break;
+                    progress.NextStart = result.Value;
                 }
                 return saved;
             }
@@ -139,8 +144,8 @@ namespace Segra.Backend.Media
             }
         }
 
-        // Saves one file of a split recording into saved and returns where the next file starts
-        private static async Task<TimeSpan> SaveSplitFileAsync(Recording session, string file, TimeSpan fileStart, TimeSpan? nextStart, int? igdbId, bool keepOnlyBookmarked, List<SplitSession> saved)
+        // Saves one file of a split recording into saved and returns where the next file starts, or null if deferred
+        private static async Task<TimeSpan?> SaveSplitFileAsync(Recording session, string file, TimeSpan fileStart, TimeSpan? nextStart, int? igdbId, bool keepOnlyBookmarked, List<SplitSession> saved, bool deferHeavySplit)
         {
             Log.Information($"Saving {file}");
             List<GameMatch> allMatches = session.GetMatches();
@@ -188,8 +193,10 @@ namespace Segra.Backend.Media
             }
 
             if (splitIntoMatches && matches.Count > 0
-                && await SplitFileAsync(session, file, offset, matches, bookmarks, null, igdbId, keepOnlyBookmarked) is { } parts)
+                && await SplitFileAsync(session, file, offset, matches, bookmarks, null, igdbId, keepOnlyBookmarked, deferHeavySplit) is { } parts)
             {
+                if (ReferenceEquals(parts, DeferredSplit))
+                    return null;
                 saved.AddRange(parts);
                 return fileEnd;
             }
@@ -218,7 +225,7 @@ namespace Segra.Backend.Media
         }
 
         // Matches and bookmarks are relative to the file, which starts at fileStart in the recording
-        private static async Task<List<SplitSession>?> SplitFileAsync(Recording session, string filePath, TimeSpan fileStart, List<GameMatch> matches, List<Bookmark> bookmarks, WebcamLayer? webcam, int? igdbId, bool keepOnlyBookmarked)
+        private static async Task<List<SplitSession>?> SplitFileAsync(Recording session, string filePath, TimeSpan fileStart, List<GameMatch> matches, List<Bookmark> bookmarks, WebcamLayer? webcam, int? igdbId, bool keepOnlyBookmarked, bool deferHeavySplit = false)
         {
             if (matches.Count == 0)
                 return null;
@@ -265,6 +272,13 @@ namespace Segra.Backend.Media
                 return null;
             }
 
+            // Avoid multi-GB FFmpeg copy I/O while a game is actively recording (index trim above is instantaneous)
+            if (deferHeavySplit)
+            {
+                Log.Information($"Deferring FFmpeg split of {filePath} ({parts.Count} match(es)) until recording stops to avoid disk I/O contention");
+                return DeferredSplit;
+            }
+
             double keptFraction = kept.TotalSeconds / duration.TotalSeconds;
             long sourceBytes = new FileInfo(filePath).Length + (webcam != null && File.Exists(webcam.FilePath) ? new FileInfo(webcam.FilePath).Length : 0);
             long neededBytes = (long)(sourceBytes * keptFraction) + 100L * 1024 * 1024;
@@ -285,7 +299,7 @@ namespace Segra.Backend.Media
                 foreach (var part in parts)
                 {
                     DateTime matchStart = session.StartTime + fileStart + part.Match.StartTime;
-                    part.FilePath = GetUniqueFilePath(PathUtils.Combine(folder, $"{matchStart:yyyy-MM-dd_HH-mm-ss}.mp4"));
+                    part.FilePath = PathUtils.GetUniqueFilePath(PathUtils.Combine(folder, $"{matchStart:yyyy-MM-dd_HH-mm-ss}.mp4"));
                     string partial = part.FilePath + PartialSuffix;
                     TimeSpan length = part.End - part.Start;
                     await CutAsync(filePath, partial, part.Start, length, session.AudioTrackNames);
@@ -455,7 +469,7 @@ namespace Segra.Backend.Media
 
             TimeSpan start = Max(TimeSpan.Zero, part.Start - offset);
             TimeSpan length = part.End - offset - start;
-            string webcamPath = GetUniqueFilePath(PathUtils.Combine(Path.GetDirectoryName(webcam.FilePath)!, Path.GetFileName(part.FilePath!)));
+            string webcamPath = PathUtils.GetUniqueFilePath(PathUtils.Combine(Path.GetDirectoryName(webcam.FilePath)!, Path.GetFileName(part.FilePath!)));
             var layer = new WebcamLayer { FilePath = webcamPath, X = webcam.X, Y = webcam.Y, Size = webcam.Size, Hidden = webcam.Hidden };
 
             string partial = webcamPath + PartialSuffix;
@@ -494,17 +508,6 @@ namespace Segra.Backend.Media
             await FFmpegService.RunSimple(args);
             if (!File.Exists(output))
                 throw new Exception($"ffmpeg did not create {output}");
-        }
-
-        private static string GetUniqueFilePath(string filePath)
-        {
-            string directory = Path.GetDirectoryName(filePath) ?? string.Empty;
-            string name = Path.GetFileNameWithoutExtension(filePath);
-            string extension = Path.GetExtension(filePath);
-            string candidate = filePath;
-            for (int i = 1; File.Exists(candidate); i++)
-                candidate = PathUtils.Combine(directory, $"{name}_{i}{extension}");
-            return candidate;
         }
 
         // From a split that was interrupted, e.g. by Segra closing

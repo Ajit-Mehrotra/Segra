@@ -15,7 +15,7 @@ namespace Segra.Backend.Media
 
             try
             {
-                Log.Information($"Starting highlight creation for: {contentId}");
+                Log.Information($"Queuing highlight creation for: {contentId}");
 
                 content = AppState.Instance.Content.FirstOrDefault(x => x.Id == contentId);
                 if (content == null)
