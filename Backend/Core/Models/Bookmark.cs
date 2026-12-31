@@ -18,6 +18,7 @@ namespace Segra.Backend.Core.Models
     {
         Manual,
         [IncludeInHighlight] Kill,
+        [IncludeInHighlight] Knockdown,
         [IncludeInHighlight] Goal,
         [IncludeInHighlight] Save,
         Assist,
@@ -45,6 +46,8 @@ namespace Segra.Backend.Core.Models
     public enum BookmarkSubtype
     {
         Headshot,
+        SquadWipe,
+        Champion,
         EpicSave,
         Savior,
         HatTrick,

@@ -9,6 +9,7 @@ import {
 
 // IGDB ids of the games whose integrations track matches
 const MATCH_GAMES = [
+  { igdbId: 114795, name: 'Apex Legends' },
   { igdbId: 242408, name: 'Counter-Strike 2' },
   { igdbId: 2963, name: 'Dota 2' },
   { igdbId: 115, name: 'League of Legends' },

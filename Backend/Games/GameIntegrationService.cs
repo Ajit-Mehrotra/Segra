@@ -9,6 +9,7 @@ using Segra.Backend.Games.CounterStrike2;
 using Segra.Backend.Games.LeagueOfLegends;
 using Segra.Backend.Games.RunescapeDragonwilds;
 #if WINDOWS
+using Segra.Backend.Games.ApexLegends;
 using Segra.Backend.Games.RocketLeague;
 using Segra.Backend.Games.GrandTheftAuto;
 using Segra.Backend.Games.RainbowSixSiege;
@@ -49,6 +50,7 @@ namespace Segra.Backend.Games
         private const int FORTNITE_IGDB_ID = 1905;
         private const int THE_FINALS_IGDB_ID = 214417;
         private const int MODERN_WARFARE_4_IGDB_ID = 403310;
+        private const int APEX_LEGENDS_IGDB_ID = 114795;
 
         private static Integration? _gameIntegration;
         private static readonly SemaphoreSlim _lock = new(1, 1);
@@ -109,6 +111,8 @@ namespace Segra.Backend.Games
                     _gameIntegration = new TheFinalsIntegration();
                 else if ((igdbId == MODERN_WARFARE_4_IGDB_ID || gameName?.Equals("Call of Duty: Modern Warfare 4", StringComparison.OrdinalIgnoreCase) == true || IsCallOfDutyHq(exePath)) && integrations.ModernWarfare4.Enabled)
                     _gameIntegration = new ModernWarfare4Integration();
+                else if ((igdbId == APEX_LEGENDS_IGDB_ID || gameName?.Equals("Apex Legends", StringComparison.OrdinalIgnoreCase) == true || IsApexLegendsExe(exePath)) && integrations.ApexLegends.Enabled)
+                    _gameIntegration = new ApexLegendsIntegration();
 
                 // An integration that reads the game itself knows more than its timeline markers
                 if (_gameIntegration is null or OcrIntegration)
@@ -131,6 +135,15 @@ namespace Segra.Backend.Games
         // The newest Call of Duty runs as the HQ launcher's own cod.exe with a generic window title, so it can't be told apart
         private static bool IsCallOfDutyHq(string? exePath) =>
             exePath != null && Path.GetFileName(exePath).Equals("cod.exe", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsApexLegendsExe(string? exePath)
+        {
+            if (string.IsNullOrEmpty(exePath))
+                return false;
+            var fileName = Path.GetFileName(exePath);
+            return fileName.Equals("r5apex.exe", StringComparison.OrdinalIgnoreCase) ||
+                   fileName.Equals("r5apex_dx12.exe", StringComparison.OrdinalIgnoreCase);
+        }
 
         public static async Task Shutdown()
         {

@@ -115,6 +115,7 @@ export enum GpuVendor {
 export enum BookmarkType {
   Manual = 'Manual',
   Kill = 'Kill',
+  Knockdown = 'Knockdown',
   Goal = 'Goal',
   Save = 'Save',
   Assist = 'Assist',
@@ -124,12 +125,15 @@ export enum BookmarkType {
 
 export const includeInHighlight = (type: BookmarkType): boolean =>
   type === BookmarkType.Kill ||
+  type === BookmarkType.Knockdown ||
   type === BookmarkType.Goal ||
   type === BookmarkType.Save ||
   type === BookmarkType.Victory;
 
 export enum BookmarkSubtype {
   Headshot = 'Headshot',
+  SquadWipe = 'SquadWipe',
+  Champion = 'Champion',
   EpicSave = 'EpicSave',
   Savior = 'Savior',
   HatTrick = 'HatTrick',
@@ -302,6 +306,7 @@ export interface GameIntegrations {
   fortnite: GameIntegrationSettings;
   theFinals: GameIntegrationSettings;
   modernWarfare4: GameIntegrationSettings;
+  apexLegends: GameIntegrationSettings;
 }
 
 export type ClipEncoder = 'gpu' | 'cpu';
@@ -595,6 +600,7 @@ export const initialSettings: Settings = {
     fortnite: { enabled: true },
     theFinals: { enabled: true },
     modernWarfare4: { enabled: true },
+    apexLegends: { enabled: true },
   },
 };
 

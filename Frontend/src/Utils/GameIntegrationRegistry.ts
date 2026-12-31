@@ -31,6 +31,21 @@ export interface GameIntegrationDef {
 
 export const GAME_INTEGRATIONS: GameIntegrationDef[] = [
   {
+    id: 'apex-legends',
+    name: 'Apex Legends',
+    igdbId: 114795,
+    settingsKey: 'apexLegends',
+    betaNote: 'Tracks matches, knockdowns, eliminations, squad wipes, assists, deaths, and champion wins from the English HUD.',
+    events: [
+      { key: 'elimination', label: 'Eliminations', group: 'Combat', defaultEnabled: true },
+      { key: 'knockdown', label: 'Knockdowns', group: 'Combat', defaultEnabled: true },
+      { key: 'assist', label: 'Assists', group: 'Combat', defaultEnabled: true },
+      { key: 'squadWipe', label: 'Squad Wipes', group: 'Combat', defaultEnabled: true },
+      { key: 'death', label: 'Deaths', group: 'Combat', defaultEnabled: true },
+      { key: 'champion', label: 'Champion Wins', group: 'Match', defaultEnabled: true },
+    ],
+  },
+  {
     id: 'lol',
     name: 'League of Legends',
     igdbId: 115,

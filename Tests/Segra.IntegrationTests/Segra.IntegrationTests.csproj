@@ -20,6 +20,8 @@
     <Compile Include="..\..\Backend\Shared\PathUtils.cs" Link="Sources\PathUtils.cs" />
     <Compile Include="..\..\Backend\Games\RocketLeague\RocketLeagueStatsConfig.cs" Link="Sources\RocketLeagueStatsConfig.cs" />
     <Compile Include="..\..\Backend\Games\RocketLeague\RocketLeagueStatsSession.cs" Link="Sources\RocketLeagueStatsSession.cs" />
+    <Compile Include="..\..\Backend\Games\ApexLegends\ApexEventClassifier.cs" Link="Sources\ApexEventClassifier.cs" />
+    <Compile Include="..\..\Backend\Games\ApexLegends\ApexMatchStateMachine.cs" Link="Sources\ApexMatchStateMachine.cs" />
   </ItemGroup>
 
 </Project>
