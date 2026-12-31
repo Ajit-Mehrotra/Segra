@@ -30,6 +30,7 @@ namespace Segra.Backend.Windows.Input.HotkeyBroker
         private volatile bool _disposed;
         private DateTime _lastLaunchAttemptUtc = DateTime.MinValue;
         private DateTime? _rejectedInstallStamp;
+        private DateTime? _incompatibleSignatureStamp;
         private bool _launchFailureLogged;
 
         /// <summary>True while a broker session is established.</summary>
@@ -81,7 +82,7 @@ namespace Segra.Backend.Windows.Input.HotkeyBroker
         {
             while (!_disposed)
             {
-                if (!_active && HotkeyBrokerPaths.IsInstalled && !IsRejectedInstall())
+                if (!_active && HotkeyBrokerPaths.IsInstalled && !IsRejectedInstall() && !IsSignatureIncompatible())
                 {
                     TryLaunchBroker();
                     if (TryConnect())
@@ -104,6 +105,33 @@ namespace Segra.Backend.Windows.Input.HotkeyBroker
         // An installed broker that speaks the wrong protocol is left alone until the file changes.
         private bool IsRejectedInstall() =>
             _rejectedInstallStamp is { } stamp && File.GetLastWriteTimeUtc(HotkeyBrokerPaths.InstalledBrokerPath) == stamp;
+
+        // Avoid spawning a signed Program Files broker in a 10s loop when running an unsigned/custom Segra build,
+        // because the broker enforces Authenticode.IsSignedLike(clientPath, brokerPath) and will always reject us.
+        private bool IsSignatureIncompatible()
+        {
+            string installedPath = HotkeyBrokerPaths.InstalledBrokerPath;
+            DateTime stamp;
+            try
+            {
+                stamp = File.GetLastWriteTimeUtc(installedPath);
+            }
+            catch
+            {
+                return false;
+            }
+
+            if (_incompatibleSignatureStamp == stamp)
+                return true;
+
+            string? selfPath = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(selfPath) || Authenticode.IsSignedLike(selfPath, installedPath))
+                return false;
+
+            _incompatibleSignatureStamp = stamp;
+            Log.Information("Skipping hotkey broker: running Segra build is not signed with the installed broker's certificate (falling back to OBS hotkeys)");
+            return true;
+        }
 
         private void TryLaunchBroker()
         {
