@@ -1891,5 +1891,8 @@ namespace Segra.Backend.Core.Models
 
         [JsonPropertyName("modernWarfare4")]
         public GameIntegrationSettings ModernWarfare4 { get; set; } = new GameIntegrationSettings(true);
+
+        [JsonPropertyName("peak")]
+        public GameIntegrationSettings Peak { get; set; } = new GameIntegrationSettings(true);
     }
 }

@@ -566,6 +566,7 @@ namespace Segra.Backend.Core
                 hasChanges |= SyncGameIntegration(current.Fortnite, updated.Fortnite, nameof(GameIntegrations.Fortnite));
                 hasChanges |= SyncGameIntegration(current.TheFinals, updated.TheFinals, nameof(GameIntegrations.TheFinals));
                 hasChanges |= SyncGameIntegration(current.ModernWarfare4, updated.ModernWarfare4, nameof(GameIntegrations.ModernWarfare4));
+                hasChanges |= SyncGameIntegration(current.Peak, updated.Peak, nameof(GameIntegrations.Peak));
             }
 
             if (updatedSettings.Games != null)

@@ -118,13 +118,24 @@ export enum BookmarkType {
   Goal = 'Goal',
   Assist = 'Assist',
   Death = 'Death',
+  Event = 'Event',
+  Victory = 'Victory',
 }
 
 export const includeInHighlight = (type: BookmarkType): boolean =>
-  type === BookmarkType.Kill || type === BookmarkType.Goal;
+  type === BookmarkType.Kill || type === BookmarkType.Goal || type === BookmarkType.Victory;
 
 export enum BookmarkSubtype {
   Headshot = 'Headshot',
+  PeakSummit = 'PeakSummit',
+  Campfire = 'Campfire',
+  BiomeReached = 'BiomeReached',
+  Scoutmaster = 'Scoutmaster',
+  Revive = 'Revive',
+  Badge = 'Badge',
+  PassOut = 'PassOut',
+  BigFall = 'BigFall',
+  TeammateDeath = 'TeammateDeath',
 }
 
 export enum HotkeyAction {
@@ -283,6 +294,7 @@ export interface GameIntegrations {
   fortnite: GameIntegrationSettings;
   theFinals: GameIntegrationSettings;
   modernWarfare4: GameIntegrationSettings;
+  peak: GameIntegrationSettings;
 }
 
 export type ClipEncoder = 'gpu' | 'cpu';
@@ -576,6 +588,7 @@ export const initialSettings: Settings = {
     fortnite: { enabled: true },
     theFinals: { enabled: true },
     modernWarfare4: { enabled: true },
+    peak: { enabled: true },
   },
 };
 

@@ -20,7 +20,9 @@ namespace Segra.Backend.Core.Models
         [IncludeInHighlight] Kill,
         [IncludeInHighlight] Goal,
         Assist,
-        Death
+        Death,
+        Event,
+        [IncludeInHighlight] Victory
     }
 
     /// <summary>
@@ -42,6 +44,15 @@ namespace Segra.Backend.Core.Models
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum BookmarkSubtype
     {
-        Headshot
+        Headshot,
+        PeakSummit,
+        Campfire,
+        BiomeReached,
+        Scoutmaster,
+        Revive,
+        Badge,
+        PassOut,
+        BigFall,
+        TeammateDeath
     }
 }

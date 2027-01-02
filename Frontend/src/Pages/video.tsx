@@ -2008,6 +2008,8 @@ export default function VideoComponent({ video }: { video: Content }) {
       BookmarkType.Goal,
       BookmarkType.Assist,
       BookmarkType.Death,
+      BookmarkType.Victory,
+      BookmarkType.Event,
       BookmarkType.Manual,
     ];
     return order.filter((type) => video.bookmarks.some((b) => b.type === type));
@@ -2326,7 +2328,7 @@ export default function VideoComponent({ video }: { video: Content }) {
                           type="button"
                           onClick={() => seekToBookmark(bookmark)}
                           className="flex items-center justify-center w-[22px] h-[22px] rounded-full bg-[#EFAF2B] text-[#25272e] cursor-pointer pointer-events-auto"
-                          aria-label={`${bookmark.type} at ${bookmark.time}`}
+                          aria-label={`${bookmark.subtype ? (bookmark.type === BookmarkType.Event ? bookmark.subtype.replace(/([a-z])([A-Z])/g, '$1 $2') : `${bookmark.type} (${bookmark.subtype.replace(/([a-z])([A-Z])/g, '$1 $2')})`) : bookmark.type} at ${bookmark.time}`}
                         >
                           {React.createElement(
                             getIconMapping(video.igdbId)[bookmark.type] || Skull,
@@ -2567,7 +2569,7 @@ export default function VideoComponent({ video }: { video: Content }) {
                         exit={{ opacity: 0, scale: 0.5 }}
                         transition={{ duration: 0.1 }}
                         className="tooltip absolute bottom-0 transform -translate-x-1/2 cursor-pointer z-10 flex flex-col items-center text-[#25272e]"
-                        data-tip={`${bookmark.subtype ? `${bookmark.type} (${bookmark.subtype})` : bookmark.type} at ${formatTime(timeInSeconds)}`}
+                        data-tip={`${bookmark.subtype ? (bookmark.type === BookmarkType.Event ? bookmark.subtype.replace(/([a-z])([A-Z])/g, '$1 $2') : `${bookmark.type} (${bookmark.subtype.replace(/([a-z])([A-Z])/g, '$1 $2')})`) : bookmark.type} at ${formatTime(timeInSeconds)}`}
                         style={{ left: `${leftPos}px` }}
                         onClick={() => seekToBookmark(bookmark)}
                         onContextMenu={(e) => {

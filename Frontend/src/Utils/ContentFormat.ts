@@ -81,9 +81,26 @@ export function getKillDeathCount(content: Content): KillDeathCount | null {
       showDeaths: true,
     };
   }
+  const deathsOnly = matches.filter((m) => m.kills == null && m.deaths != null);
+  if (deathsOnly.length > 0 && deathsOnly.length === matches.length) {
+    const deaths = deathsOnly.reduce((sum, m) => sum + (m.deaths ?? 0), 0);
+    if (deaths === 0) return null;
+    return {
+      kills: 0,
+      deaths,
+      goals: 0,
+      saves: 0,
+      showDeaths: content.type !== 'Highlight',
+    };
+  }
   const bookmarks = content.bookmarks ?? [];
   const kills = bookmarks.filter((b) => b.type === BookmarkType.Kill).length;
-  const deaths = bookmarks.filter((b) => b.type === BookmarkType.Death).length;
+  const deaths = bookmarks.filter(
+    (b) =>
+      b.type === BookmarkType.Death &&
+      (b.subtype as string | undefined) !== 'TeammateDeath' &&
+      (b.subtype as string | undefined) !== 'PassOut',
+  ).length;
   const saves = bookmarks.filter((b) => (b.type as string) === 'Save').length;
   const goalBookmarks = bookmarks.filter((b) => b.type === BookmarkType.Goal);
   // Ignore legacy duplicate HatTrick bookmarks logged at the exact same moment as the 3rd Goal
