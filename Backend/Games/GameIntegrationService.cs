@@ -7,11 +7,11 @@ using Segra.Backend.Games.Minecraft;
 using Segra.Backend.Games.WarThunder;
 using Segra.Backend.Games.CounterStrike2;
 using Segra.Backend.Games.LeagueOfLegends;
+using Segra.Backend.Games.RocketLeague;
 using Segra.Backend.Games.RunescapeDragonwilds;
 #if WINDOWS
 using Segra.Backend.Games.ApexLegends;
 using Segra.Backend.Games.Peak;
-using Segra.Backend.Games.RocketLeague;
 using Segra.Backend.Games.GrandTheftAuto;
 using Segra.Backend.Games.RainbowSixSiege;
 using Segra.Backend.Games.Wardogs;
