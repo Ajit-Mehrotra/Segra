@@ -12,6 +12,8 @@ namespace Segra.Backend.Games
     internal abstract class LogTailIntegration : Integration, IDisposable
     {
         private CancellationTokenSource? _cts;
+        private Task? _tailTask;
+        private int _shutdownStarted;
         private long _lastLength;
         private string? _currentPath;
 
@@ -37,28 +39,66 @@ namespace Segra.Backend.Games
         /// </summary>
         protected virtual void OnLogOpened(string path) { }
 
+        /// <summary>
+        /// Extended hook called on initial attach (<paramref name="isInitialAttach"/> = true) or after
+        /// log truncation/rotation (<paramref name="isInitialAttach"/> = false). Returns the byte offset
+        /// from which <see cref="TailLoop"/> should begin reading subsequent lines.
+        /// </summary>
+        protected virtual long OnLogOpened(string path, bool isInitialAttach)
+        {
+            OnLogOpened(path);
+            if (!isInitialAttach)
+                return 0;
+
+            try { return new FileInfo(path).Length; }
+            catch { return 0; }
+        }
+
+        /// <summary>
+        /// Called once per polling cycle while tailing the active log file.
+        /// </summary>
+        protected virtual void OnPollTick() { }
+
         public override Task Start()
         {
+            Interlocked.Exchange(ref _shutdownStarted, 0);
             _cts = new CancellationTokenSource();
             Log.Information($"[{LogPrefix}] Starting log-tail integration");
-            _ = Task.Run(() => TailLoop(_cts.Token));
+            _tailTask = Task.Run(() => TailLoop(_cts.Token));
             return Task.CompletedTask;
         }
 
-        public override Task Shutdown()
+        public override async Task Shutdown()
         {
+            if (Interlocked.Exchange(ref _shutdownStarted, 1) != 0)
+                return;
+
             Log.Information($"[{LogPrefix}] Shutting down log-tail integration");
             try
             {
                 _cts?.Cancel();
+            }
+            catch { }
+
+            if (_tailTask != null)
+            {
+                try
+                {
+                    await _tailTask.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                }
+                catch { }
+                _tailTask = null;
+            }
+
+            try
+            {
                 _cts?.Dispose();
             }
             catch { }
             _cts = null;
-            return Task.CompletedTask;
         }
 
-        public void Dispose() => Shutdown().Wait();
+        public void Dispose() => Shutdown().GetAwaiter().GetResult();
 
         private async Task TailLoop(CancellationToken token)
         {
@@ -71,17 +111,9 @@ namespace Segra.Backend.Games
                     if (path != null && File.Exists(path))
                     {
                         _currentPath = path;
-                        // Start tailing from end of file so we don't replay pre-recording events
-                        try
-                        {
-                            _lastLength = new FileInfo(path).Length;
-                        }
-                        catch
-                        {
-                            _lastLength = 0;
-                        }
-                        OnLogOpened(path);
-                        Log.Information($"[{LogPrefix}] Tailing log file: {path}");
+                        // Start tailing from the exact byte offset consumed by OnLogOpened
+                        _lastLength = OnLogOpened(path, isInitialAttach: true);
+                        Log.Information($"[{LogPrefix}] Tailing log file: {path} (offset {_lastLength})");
                         break;
                     }
 
@@ -96,7 +128,7 @@ namespace Segra.Backend.Games
                     Log.Warning($"[{LogPrefix}] Error resolving log path: {ex.Message}");
                 }
 
-                try { await Task.Delay(1000, token); } catch { return; }
+                try { await Task.Delay(1000, token).ConfigureAwait(false); } catch { return; }
             }
 
             while (!token.IsCancellationRequested && _currentPath != null)
@@ -109,25 +141,24 @@ namespace Segra.Backend.Games
                     {
                         Log.Information($"[{LogPrefix}] Log path changed: {_currentPath} -> {resolved}");
                         _currentPath = resolved;
-                        _lastLength = 0;
-                        OnLogOpened(resolved);
+                        _lastLength = OnLogOpened(resolved, isInitialAttach: false);
                     }
 
                     if (!File.Exists(_currentPath))
                     {
-                        try { await Task.Delay(PollIntervalMs, token); } catch { return; }
+                        OnPollTick();
+                        try { await Task.Delay(PollIntervalMs, token).ConfigureAwait(false); } catch { return; }
                         continue;
                     }
 
                     long currentLength;
                     try { currentLength = new FileInfo(_currentPath).Length; }
-                    catch { try { await Task.Delay(PollIntervalMs, token); } catch { return; } continue; }
+                    catch { try { await Task.Delay(PollIntervalMs, token).ConfigureAwait(false); } catch { return; } continue; }
 
                     if (currentLength < _lastLength)
                     {
                         Log.Information($"[{LogPrefix}] Log truncated, resetting offset");
-                        _lastLength = 0;
-                        OnLogOpened(_currentPath);
+                        _lastLength = OnLogOpened(_currentPath, isInitialAttach: false);
                     }
 
                     if (currentLength > _lastLength)
@@ -138,7 +169,7 @@ namespace Segra.Backend.Games
                             fs.Seek(_lastLength, SeekOrigin.Begin);
                             const int maxChunk = 16 * 1024 * 1024;
                             byte[] bytes = new byte[Math.Min(currentLength - _lastLength, maxChunk)];
-                            int read = await fs.ReadAtLeastAsync(bytes, bytes.Length, false, token);
+                            int read = await fs.ReadAtLeastAsync(bytes, bytes.Length, false, token).ConfigureAwait(false);
                             int end = read > 0 ? Array.LastIndexOf(bytes, (byte)'\n', read - 1) : -1;
                             if (end < 0 && read == maxChunk)
                                 end = read - 1;
@@ -146,6 +177,7 @@ namespace Segra.Backend.Games
                             {
                                 foreach (string rawLine in Encoding.UTF8.GetString(bytes, 0, end + 1).Split('\n'))
                                 {
+                                    if (token.IsCancellationRequested) break;
                                     string line = rawLine.TrimEnd('\r');
                                     if (string.IsNullOrWhiteSpace(line)) continue;
                                     try
@@ -165,6 +197,9 @@ namespace Segra.Backend.Games
                             Log.Debug($"[{LogPrefix}] Read IO error (will retry): {ex.Message}");
                         }
                     }
+
+                    if (!token.IsCancellationRequested)
+                        OnPollTick();
                 }
                 catch (OperationCanceledException) { break; }
                 catch (Exception ex)
@@ -172,7 +207,7 @@ namespace Segra.Backend.Games
                     Log.Warning($"[{LogPrefix}] Tail loop error: {ex.Message}");
                 }
 
-                try { await Task.Delay(PollIntervalMs, token); } catch { return; }
+                try { await Task.Delay(PollIntervalMs, token).ConfigureAwait(false); } catch { return; }
             }
         }
 

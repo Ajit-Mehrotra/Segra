@@ -120,6 +120,7 @@ export enum BookmarkType {
   Save = 'Save',
   Assist = 'Assist',
   Death = 'Death',
+  Event = 'Event',
   Victory = 'Victory',
 }
 
@@ -148,6 +149,15 @@ export enum BookmarkSubtype {
   Demolition = 'Demolition',
   Extermination = 'Extermination',
   Mvp = 'Mvp',
+  PeakSummit = 'PeakSummit',
+  Campfire = 'Campfire',
+  BiomeReached = 'BiomeReached',
+  Scoutmaster = 'Scoutmaster',
+  Revive = 'Revive',
+  Badge = 'Badge',
+  PassOut = 'PassOut',
+  BigFall = 'BigFall',
+  TeammateDeath = 'TeammateDeath',
 }
 
 export enum HotkeyAction {
@@ -307,6 +317,7 @@ export interface GameIntegrations {
   theFinals: GameIntegrationSettings;
   modernWarfare4: GameIntegrationSettings;
   apexLegends: GameIntegrationSettings;
+  peak: GameIntegrationSettings;
 }
 
 export type ClipEncoder = 'gpu' | 'cpu';
@@ -601,6 +612,7 @@ export const initialSettings: Settings = {
     theFinals: { enabled: true },
     modernWarfare4: { enabled: true },
     apexLegends: { enabled: true },
+    peak: { enabled: true },
   },
 };
 

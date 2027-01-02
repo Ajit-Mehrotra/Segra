@@ -10,6 +10,7 @@ using Segra.Backend.Games.LeagueOfLegends;
 using Segra.Backend.Games.RunescapeDragonwilds;
 #if WINDOWS
 using Segra.Backend.Games.ApexLegends;
+using Segra.Backend.Games.Peak;
 using Segra.Backend.Games.RocketLeague;
 using Segra.Backend.Games.GrandTheftAuto;
 using Segra.Backend.Games.RainbowSixSiege;
@@ -51,6 +52,7 @@ namespace Segra.Backend.Games
         private const int THE_FINALS_IGDB_ID = 214417;
         private const int MODERN_WARFARE_4_IGDB_ID = 403310;
         private const int APEX_LEGENDS_IGDB_ID = 114795;
+        private const int PEAK_IGDB_ID = 349524;
 
         private static Integration? _gameIntegration;
         private static readonly SemaphoreSlim _lock = new(1, 1);
@@ -113,6 +115,8 @@ namespace Segra.Backend.Games
                     _gameIntegration = new ModernWarfare4Integration();
                 else if ((igdbId == APEX_LEGENDS_IGDB_ID || gameName?.Equals("Apex Legends", StringComparison.OrdinalIgnoreCase) == true || IsApexLegendsExe(exePath)) && integrations.ApexLegends.Enabled)
                     _gameIntegration = new ApexLegendsIntegration();
+                else if ((igdbId == PEAK_IGDB_ID || gameName?.Equals("PEAK", StringComparison.OrdinalIgnoreCase) == true || IsPeakExe(exePath)) && integrations.Peak.Enabled)
+                    _gameIntegration = new PeakIntegration();
 
                 // An integration that reads the game itself knows more than its timeline markers
                 if (_gameIntegration is null or OcrIntegration)
@@ -144,6 +148,9 @@ namespace Segra.Backend.Games
             return fileName.Equals("r5apex.exe", StringComparison.OrdinalIgnoreCase) ||
                    fileName.Equals("r5apex_dx12.exe", StringComparison.OrdinalIgnoreCase);
         }
+
+        private static bool IsPeakExe(string? exePath) =>
+            exePath != null && Path.GetFileName(exePath).Equals("PEAK.exe", StringComparison.OrdinalIgnoreCase);
 
         public static async Task Shutdown()
         {

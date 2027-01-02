@@ -1894,5 +1894,8 @@ namespace Segra.Backend.Core.Models
 
         [JsonPropertyName("apexLegends")]
         public GameIntegrationSettings ApexLegends { get; set; } = new GameIntegrationSettings(true);
+
+        [JsonPropertyName("peak")]
+        public GameIntegrationSettings Peak { get; set; } = new GameIntegrationSettings(true);
     }
 }

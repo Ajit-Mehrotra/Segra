@@ -23,6 +23,7 @@ namespace Segra.Backend.Core.Models
         [IncludeInHighlight] Save,
         Assist,
         Death,
+        Event,
         [IncludeInHighlight] Victory
     }
 
@@ -61,6 +62,15 @@ namespace Segra.Backend.Core.Models
         Playmaker,
         Demolition,
         Extermination,
-        Mvp
+        Mvp,
+        PeakSummit,
+        Campfire,
+        BiomeReached,
+        Scoutmaster,
+        Revive,
+        Badge,
+        PassOut,
+        BigFall,
+        TeammateDeath
     }
 }

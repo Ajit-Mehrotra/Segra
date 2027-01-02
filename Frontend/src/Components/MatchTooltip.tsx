@@ -34,6 +34,7 @@ export default function MatchTooltip({
     // A square image is the character's avatar
     !image?.square && match.character,
     kda && `${match.assists != null ? 'K/D/A' : 'K/D'} ${kda}`,
+    !kda && match.deaths != null && `${match.deaths} ${match.deaths === 1 ? 'death' : 'deaths'}`,
   ].filter(Boolean);
   const hasContent = !!image || !!match.map || details.length > 0;
   const wideImage = image && !image.square;

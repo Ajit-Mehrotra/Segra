@@ -103,6 +103,36 @@ export const GAME_INTEGRATIONS: GameIntegrationDef[] = [
     backgroundImage: 'https://segra.tv/api/games/cover/ar4pi5',
   },
   {
+    id: 'peak',
+    name: 'PEAK',
+    igdbId: 349524,
+    settingsKey: 'peak',
+    backgroundImage: 'https://segra.tv/api/games/cover/cocokj',
+    betaNote:
+      'Splits each climb into its own session (skipping Airport lobby) and bookmarks summits, campfires, biomes, Scoutmaster spawns, revives, badges, and deaths.',
+    options: [
+      {
+        key: 'keepAirportLobby',
+        label: 'Keep Airport Lobby Footage',
+        description:
+          'Off by default — Airport and menu-only sessions are ignored and automatically discarded unless you add a manual bookmark.',
+        defaultValue: false,
+      },
+    ],
+    events: [
+      { key: 'summit', label: 'PEAK Summit / Win', group: 'Run', defaultEnabled: true },
+      { key: 'campfire', label: 'Campfire Checkpoints', group: 'Run', defaultEnabled: true },
+      { key: 'biomeReached', label: 'Biomes Reached', group: 'Run', defaultEnabled: true },
+      { key: 'scoutmaster', label: 'Scoutmaster Spawns', group: 'Moments', defaultEnabled: true },
+      { key: 'badge', label: 'Badges Earned', group: 'Moments', defaultEnabled: true },
+      { key: 'revive', label: 'Revives', group: 'Team', defaultEnabled: true },
+      { key: 'death', label: 'Deaths', group: 'Team', defaultEnabled: true },
+      { key: 'teammateDeath', label: 'Teammate Deaths', group: 'Team', defaultEnabled: true },
+      { key: 'passOut', label: 'Pass Outs', group: 'Moments', defaultEnabled: true },
+      { key: 'bigFall', label: 'Big Falls', group: 'Moments', defaultEnabled: true },
+    ],
+  },
+  {
     id: 'pubg',
     name: 'PUBG: Battlegrounds',
     igdbId: 27789,

@@ -22,6 +22,8 @@
     <Compile Include="..\..\Backend\Games\RocketLeague\RocketLeagueStatsSession.cs" Link="Sources\RocketLeagueStatsSession.cs" />
     <Compile Include="..\..\Backend\Games\ApexLegends\ApexEventClassifier.cs" Link="Sources\ApexEventClassifier.cs" />
     <Compile Include="..\..\Backend\Games\ApexLegends\ApexMatchStateMachine.cs" Link="Sources\ApexMatchStateMachine.cs" />
+    <Compile Include="..\..\Backend\Games\Peak\PeakLogParser.cs" Link="Sources\PeakLogParser.cs" />
+    <Compile Include="..\..\Backend\Games\Peak\PeakHudClassifier.cs" Link="Sources\PeakHudClassifier.cs" />
   </ItemGroup>
 
 </Project>
